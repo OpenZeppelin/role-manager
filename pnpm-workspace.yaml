@@ -66,6 +66,11 @@ overrides:
   # which is the SDK's only call site (lib/stellartoml), and still returns offset
   # date-times as Date, so crossing the major here does not change the API it uses.
   'toml@<5.0.1': ^5.0.1
+  # @solana/web3.js@1 declares jayson ^4.1.1, and jayson 4 depends on stream-json 1.x,
+  # which every stream-json advisory up to 3.6.0 covers. jayson 5 drops stream-json.
+  # web3.js imports only `jayson/lib/client/browser`, whose API is unchanged in 5.0.0
+  # (it generates request ids with crypto.randomUUID instead of the uuid package).
+  'jayson@<5.0.0': ^5.0.0
 allowBuilds:
   '@openzeppelin/adapter-stellar': true
   blake-hash: true
