@@ -6,8 +6,8 @@ settings:
 
 overrides:
   '@metamask/eth-json-rpc-provider': ^2.2.0
-  '@openzeppelin/ui-types': 3.5.2
-  '@openzeppelin/ui-utils': 4.0.1
+  '@openzeppelin/ui-types': 3.6.0
+  '@openzeppelin/ui-utils': 4.0.2
   react-hook-form: 7.79.0
   axios@<1.20.0: ^1.20.0
   hono@<4.13.16: ^4.13.16
@@ -172,13 +172,13 @@ importers:
         version: 1.9.5(@stellar/stellar-base@14.1.0)(bufferutil@4.1.0)(near-api-js@5.1.1)(typescript@5.9.3)(utf-8-validate@6.0.6)
       '@openzeppelin/adapter-evm':
         specifier: '>=6.0.0-0 <7.0.0'
-        version: 6.0.0(92025665b31e5e4923c3e7f68f576671)
+        version: 6.0.0(a35082d5fc240467e5485df76dddb7d1)
       '@openzeppelin/adapter-polkadot':
         specifier: '>=7.0.0-0 <8.0.0'
-        version: 7.0.0(8b683c52d0722df868a5e21d0c917ccf)
+        version: 7.0.0(dd8ed143c9f03a9adb151b1f1fa0c01b)
       '@openzeppelin/adapter-stellar':
         specifier: '>=6.0.0-0 <7.0.0'
-        version: 6.0.0(@openzeppelin/ui-components@3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.5.2)(@openzeppelin/ui-utils@4.0.1)(@stellar/stellar-base@14.1.0)(bufferutil@4.1.0)(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6)
+        version: 6.0.0(@openzeppelin/ui-components@3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.6.0)(@openzeppelin/ui-utils@4.0.2)(@stellar/stellar-base@14.1.0)(bufferutil@4.1.0)(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6)
       '@openzeppelin/ui-components':
         specifier: 3.13.0
         version: 3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3)
@@ -195,11 +195,11 @@ importers:
         specifier: ^1.2.0
         version: 1.2.0
       '@openzeppelin/ui-types':
-        specifier: 3.5.2
-        version: 3.5.2
+        specifier: 3.6.0
+        version: 3.6.0
       '@openzeppelin/ui-utils':
-        specifier: 4.0.1
-        version: 4.0.1
+        specifier: 4.0.2
+        version: 4.0.2
       '@rainbow-me/rainbowkit':
         specifier: 2.2.10
         version: 2.2.10(@tanstack/react-query@5.90.21(react@19.2.4))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(viem@2.47.10(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(zod@4.6.7))(wagmi@2.19.5(@tanstack/query-core@5.90.20)(@tanstack/react-query@5.90.21(react@19.2.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6)(viem@2.47.10(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(zod@4.6.7))(zod@4.6.7))
@@ -242,7 +242,7 @@ importers:
     devDependencies:
       '@openzeppelin/adapters-vite':
         specifier: '>=14.0.0-0 <15.0.0'
-        version: 14.0.0(@openzeppelin/adapter-evm@6.0.0(92025665b31e5e4923c3e7f68f576671))(@openzeppelin/adapter-polkadot@7.0.0(8b683c52d0722df868a5e21d0c917ccf))(@openzeppelin/adapter-stellar@6.0.0(@openzeppelin/ui-components@3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.5.2)(@openzeppelin/ui-utils@4.0.1)(@stellar/stellar-base@14.1.0)(bufferutil@4.1.0)(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6))(vite@7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3))
+        version: 14.0.0(@openzeppelin/adapter-evm@6.0.0(a35082d5fc240467e5485df76dddb7d1))(@openzeppelin/adapter-polkadot@7.0.0(dd8ed143c9f03a9adb151b1f1fa0c01b))(@openzeppelin/adapter-stellar@6.0.0(@openzeppelin/ui-components@3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.6.0)(@openzeppelin/ui-utils@4.0.2)(@stellar/stellar-base@14.1.0)(bufferutil@4.1.0)(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6))(vite@7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3))
       '@tailwindcss/vite':
         specifier: ^4.3.0
         version: 4.3.0(vite@7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3))
@@ -1152,8 +1152,8 @@ packages:
     peerDependencies:
       '@openzeppelin/ui-components': ^3.9.0
       '@openzeppelin/ui-react': ^3.3.2
-      '@openzeppelin/ui-types': 3.5.2
-      '@openzeppelin/ui-utils': 4.0.1
+      '@openzeppelin/ui-types': 3.6.0
+      '@openzeppelin/ui-utils': 4.0.2
       '@rainbow-me/rainbowkit': ^2.2.8
       '@tanstack/react-query': ^5.74.7
       react: ^19.0.0
@@ -1167,8 +1167,8 @@ packages:
     peerDependencies:
       '@openzeppelin/ui-components': ^3.9.0
       '@openzeppelin/ui-react': ^3.3.2
-      '@openzeppelin/ui-types': 3.5.2
-      '@openzeppelin/ui-utils': 4.0.1
+      '@openzeppelin/ui-types': 3.6.0
+      '@openzeppelin/ui-utils': 4.0.2
       '@rainbow-me/rainbowkit': ^2.2.8
       '@tanstack/react-query': ^5.74.7
       react: ^18.0.0 || ^19.0.0
@@ -1180,8 +1180,8 @@ packages:
     resolution: {integrity: sha512-dllGw+ZQmmfAXz9PAZuTf8fZ2rQ2uL5jZ+WhLw1OpId9nQLY+s1uo3xVusg1U/0wuktKQmiC8Ih2bgU3sDtvqQ==}
     peerDependencies:
       '@openzeppelin/ui-components': ^3.9.0
-      '@openzeppelin/ui-types': 3.5.2
-      '@openzeppelin/ui-utils': 4.0.1
+      '@openzeppelin/ui-types': 3.6.0
+      '@openzeppelin/ui-utils': 4.0.2
       react: ^19.0.0
       react-dom: ^19.0.0
       react-hook-form: 7.79.0
@@ -1252,11 +1252,11 @@ packages:
     resolution: {integrity: sha512-AAM64QJ0ihj/DMBE0SLYLnkiVQx6NuDdgb7cewfWVU1ZqrmNvnrfLpDwTQ6NHqtIO7VO3y89SgVPYWBdJpyCBQ==}
     engines: {node: '>=22.13.0'}
 
-  '@openzeppelin/ui-types@3.5.2':
-    resolution: {integrity: sha512-4fVfhHlzwK6MzpAGws3XJVQ5ynQRXIlJmrJdWU/Num88roe2rZ+9h7a9AM884i0BcEr0I1XPaxFuRKrj3l3qyg==}
+  '@openzeppelin/ui-types@3.6.0':
+    resolution: {integrity: sha512-fbMZR/0aH5pNzc+bZt2E46c+vzAQpvt43ZK5r2fxeBa+zZJuCODXPFdIoi3YazbFE7ZDCrBzWdKOzEukYkH42A==}
 
-  '@openzeppelin/ui-utils@4.0.1':
-    resolution: {integrity: sha512-EHw2q4ZD2hE+vbpDsmY3AV6Kb88yFHviAHlKiLxPS/cJboawtGPoexIwGE90f6uKhUmcGjax53GQTmPDnjWJxg==}
+  '@openzeppelin/ui-utils@4.0.2':
+    resolution: {integrity: sha512-KFeV/Fk0qYasDczNo+3DSNLUt50iB98QJNIJ8fdp5s3PDdzf6MZFAbVdorXkuBrQWLi5DqS2mU9rabZgPw+CmA==}
 
   '@pkgr/core@0.2.9':
     resolution: {integrity: sha512-QNqXyfVS2wm9hweSYD2O7F0G06uurj9kZ96TRQE5Y9hU7+tgdZwIkbAKc5Ocy1HxEY2kuDQa6cQ1WRs/O5LFKA==}
@@ -6365,9 +6365,6 @@ packages:
     resolution: {integrity: sha512-Bh7QjT8/SuKUIfObSXNHNSK6WHo6J1tHCqJsuaFDP7gP0fkzSfTxI8y85JrppZ0h8l0maIgc2tfuZQ6/t3GtnQ==}
     engines: {node: ^14.18.0 || >=16.0.0}
 
-  tailwind-merge@3.6.0:
-    resolution: {integrity: sha512-uxL7qAVQriqRQPAyK3pj66VqskWqoZ37PW94jwOTwNfq/z9oyu1V+eqrZqtR2+fCiXdYOZe/Modt8GtvqNzu+w==}
-
   tailwind-merge@3.7.0:
     resolution: {integrity: sha512-XPPUyAc+cvspz3lHTcR/QgPfW2A0lv/xQNIjX3HGhLR+Nq2lHaLq5MtTesHn8GUr3W3DguT2KT5x3NVgRtYwmA==}
 
@@ -8170,13 +8167,13 @@ snapshots:
 
   '@nolyfill/is-core-module@1.0.39': {}
 
-  '@openzeppelin/adapter-evm@6.0.0(92025665b31e5e4923c3e7f68f576671)':
+  '@openzeppelin/adapter-evm@6.0.0(a35082d5fc240467e5485df76dddb7d1)':
     dependencies:
       '@openzeppelin/relayer-sdk': 1.9.0
       '@openzeppelin/ui-components': 3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3)
       '@openzeppelin/ui-react': 3.3.2(@babel/runtime@7.29.7)(@tanstack/react-query@5.90.21(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3)
-      '@openzeppelin/ui-types': 3.5.2
-      '@openzeppelin/ui-utils': 4.0.1
+      '@openzeppelin/ui-types': 3.6.0
+      '@openzeppelin/ui-utils': 4.0.2
       '@rainbow-me/rainbowkit': 2.2.10(@tanstack/react-query@5.90.21(react@19.2.4))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(viem@2.47.10(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(zod@4.6.7))(wagmi@2.19.5(@tanstack/query-core@5.90.20)(@tanstack/react-query@5.90.21(react@19.2.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6)(viem@2.47.10(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(zod@4.6.7))(zod@4.6.7))
       '@tanstack/react-query': 5.90.21(react@19.2.4)
       '@wagmi/connectors': 5.7.13(@wagmi/core@2.22.1(@tanstack/query-core@5.90.20)(@types/react@19.2.14)(react@19.2.4)(typescript@5.9.3)(use-sync-external-store@1.4.0(react@19.2.4))(viem@2.47.10(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(zod@4.6.7)))(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(viem@2.47.10(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(zod@4.6.7))(zod@4.6.7)
@@ -8202,13 +8199,13 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@openzeppelin/adapter-polkadot@7.0.0(8b683c52d0722df868a5e21d0c917ccf)':
+  '@openzeppelin/adapter-polkadot@7.0.0(dd8ed143c9f03a9adb151b1f1fa0c01b)':
     dependencies:
       '@openzeppelin/relayer-sdk': 1.9.0
       '@openzeppelin/ui-components': 3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3)
       '@openzeppelin/ui-react': 3.3.2(@babel/runtime@7.29.7)(@tanstack/react-query@5.90.21(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3)
-      '@openzeppelin/ui-types': 3.5.2
-      '@openzeppelin/ui-utils': 4.0.1
+      '@openzeppelin/ui-types': 3.6.0
+      '@openzeppelin/ui-utils': 4.0.2
       '@rainbow-me/rainbowkit': 2.2.10(@tanstack/react-query@5.90.21(react@19.2.4))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(viem@2.47.10(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(zod@4.6.7))(wagmi@2.19.5(@tanstack/query-core@5.90.20)(@tanstack/react-query@5.90.21(react@19.2.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6)(viem@2.47.10(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(zod@4.6.7))(zod@4.6.7))
       '@tanstack/react-query': 5.90.21(react@19.2.4)
       '@wagmi/connectors': 5.7.13(@wagmi/core@2.22.1(@tanstack/query-core@5.90.20)(@types/react@19.2.14)(react@19.2.4)(typescript@5.9.3)(use-sync-external-store@1.4.0(react@19.2.4))(viem@2.47.10(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(zod@4.6.7)))(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(viem@2.47.10(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(zod@4.6.7))(zod@4.6.7)
@@ -8233,13 +8230,13 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@openzeppelin/adapter-stellar@6.0.0(@openzeppelin/ui-components@3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.5.2)(@openzeppelin/ui-utils@4.0.1)(@stellar/stellar-base@14.1.0)(bufferutil@4.1.0)(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6)':
+  '@openzeppelin/adapter-stellar@6.0.0(@openzeppelin/ui-components@3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.6.0)(@openzeppelin/ui-utils@4.0.2)(@stellar/stellar-base@14.1.0)(bufferutil@4.1.0)(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6)':
     dependencies:
       '@creit.tech/stellar-wallets-kit': 1.9.5(@stellar/stellar-base@14.1.0)(bufferutil@4.1.0)(near-api-js@5.1.1)(typescript@5.9.3)(utf-8-validate@6.0.6)
       '@openzeppelin/relayer-sdk': 1.9.0
       '@openzeppelin/ui-components': 3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3)
-      '@openzeppelin/ui-types': 3.5.2
-      '@openzeppelin/ui-utils': 4.0.1
+      '@openzeppelin/ui-types': 3.6.0
+      '@openzeppelin/ui-utils': 4.0.2
       '@stellar/stellar-sdk': 14.6.1
       '@stellar/stellar-xdr-json': 23.0.0
       '@web3icons/react': 4.1.17(react@19.2.4)(typescript@5.9.3)
@@ -8259,13 +8256,13 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@openzeppelin/adapters-vite@14.0.0(@openzeppelin/adapter-evm@6.0.0(92025665b31e5e4923c3e7f68f576671))(@openzeppelin/adapter-polkadot@7.0.0(8b683c52d0722df868a5e21d0c917ccf))(@openzeppelin/adapter-stellar@6.0.0(@openzeppelin/ui-components@3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.5.2)(@openzeppelin/ui-utils@4.0.1)(@stellar/stellar-base@14.1.0)(bufferutil@4.1.0)(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6))(vite@7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3))':
+  '@openzeppelin/adapters-vite@14.0.0(@openzeppelin/adapter-evm@6.0.0(a35082d5fc240467e5485df76dddb7d1))(@openzeppelin/adapter-polkadot@7.0.0(dd8ed143c9f03a9adb151b1f1fa0c01b))(@openzeppelin/adapter-stellar@6.0.0(@openzeppelin/ui-components@3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.6.0)(@openzeppelin/ui-utils@4.0.2)(@stellar/stellar-base@14.1.0)(bufferutil@4.1.0)(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6))(vite@7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3))':
     dependencies:
       vite: 7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3)
     optionalDependencies:
-      '@openzeppelin/adapter-evm': 6.0.0(92025665b31e5e4923c3e7f68f576671)
-      '@openzeppelin/adapter-polkadot': 7.0.0(8b683c52d0722df868a5e21d0c917ccf)
-      '@openzeppelin/adapter-stellar': 6.0.0(@openzeppelin/ui-components@3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.5.2)(@openzeppelin/ui-utils@4.0.1)(@stellar/stellar-base@14.1.0)(bufferutil@4.1.0)(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6)
+      '@openzeppelin/adapter-evm': 6.0.0(a35082d5fc240467e5485df76dddb7d1)
+      '@openzeppelin/adapter-polkadot': 7.0.0(dd8ed143c9f03a9adb151b1f1fa0c01b)
+      '@openzeppelin/adapter-stellar': 6.0.0(@openzeppelin/ui-components@3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.6.0)(@openzeppelin/ui-utils@4.0.2)(@stellar/stellar-base@14.1.0)(bufferutil@4.1.0)(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(utf-8-validate@6.0.6)
 
   '@openzeppelin/relayer-sdk@1.9.0':
     dependencies:
@@ -8276,8 +8273,8 @@ snapshots:
 
   '@openzeppelin/ui-components@3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3)':
     dependencies:
-      '@openzeppelin/ui-types': 3.5.2
-      '@openzeppelin/ui-utils': 4.0.1
+      '@openzeppelin/ui-types': 3.6.0
+      '@openzeppelin/ui-utils': 4.0.2
       '@radix-ui/react-accordion': 1.2.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@radix-ui/react-checkbox': 1.3.11(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@radix-ui/react-collapsible': 1.1.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -8327,8 +8324,8 @@ snapshots:
   '@openzeppelin/ui-react@3.3.2(@babel/runtime@7.29.7)(@tanstack/react-query@5.90.21(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3)':
     dependencies:
       '@openzeppelin/ui-components': 3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3)
-      '@openzeppelin/ui-types': 3.5.2
-      '@openzeppelin/ui-utils': 4.0.1
+      '@openzeppelin/ui-types': 3.6.0
+      '@openzeppelin/ui-utils': 4.0.2
       '@tanstack/react-query': 5.90.21(react@19.2.4)
       lucide-react: 0.510.0(react@19.2.4)
       react: 19.2.4
@@ -8346,8 +8343,8 @@ snapshots:
       '@hookform/resolvers': 4.1.3(react-hook-form@7.79.0(react@19.2.4))
       '@openzeppelin/ui-components': 3.13.0(@babel/runtime@7.29.7)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3)
       '@openzeppelin/ui-react': 3.3.2(@babel/runtime@7.29.7)(@tanstack/react-query@5.90.21(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3)
-      '@openzeppelin/ui-types': 3.5.2
-      '@openzeppelin/ui-utils': 4.0.1
+      '@openzeppelin/ui-types': 3.6.0
+      '@openzeppelin/ui-utils': 4.0.2
       '@radix-ui/react-checkbox': 1.3.11(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@radix-ui/react-label': 2.1.15(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@radix-ui/react-progress': 1.1.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -8370,8 +8367,8 @@ snapshots:
 
   '@openzeppelin/ui-storage@1.2.5(@types/react@19.2.14)(react@19.2.4)':
     dependencies:
-      '@openzeppelin/ui-types': 3.5.2
-      '@openzeppelin/ui-utils': 4.0.1
+      '@openzeppelin/ui-types': 3.6.0
+      '@openzeppelin/ui-utils': 4.0.2
       dexie: 4.4.2
       dexie-react-hooks: 1.1.7(@types/react@19.2.14)(dexie@4.4.2)(react@19.2.4)
       react: 19.2.4
@@ -8382,13 +8379,13 @@ snapshots:
 
   '@openzeppelin/ui-tailwind-utils@1.0.1': {}
 
-  '@openzeppelin/ui-types@3.5.2': {}
+  '@openzeppelin/ui-types@3.6.0': {}
 
-  '@openzeppelin/ui-utils@4.0.1':
+  '@openzeppelin/ui-utils@4.0.2':
     dependencies:
-      '@openzeppelin/ui-types': 3.5.2
+      '@openzeppelin/ui-types': 3.6.0
       clsx: 2.1.1
-      tailwind-merge: 3.6.0
+      tailwind-merge: 3.7.0
       uuid: 14.0.1
       validator: 13.15.35
 
@@ -13697,8 +13694,6 @@ snapshots:
   synckit@0.11.12:
     dependencies:
       '@pkgr/core': 0.2.9
-
-  tailwind-merge@3.6.0: {}
 
   tailwind-merge@3.7.0: {}
 
