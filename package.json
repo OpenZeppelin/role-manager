@@ -90,6 +90,6 @@
     "node": ">=22.13.0",
     "pnpm": ">=11"
   },
-  "packageManager": "pnpm@11.1.0",
+  "packageManager": "pnpm@11.29.0",
   "pnpm": {}
 }
