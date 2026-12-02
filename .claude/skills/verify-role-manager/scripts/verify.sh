@@ -9,7 +9,9 @@ APP_DIR="$REPO_ROOT/apps/role-manager"
 VERIFY_HOME="${VERIFY_HOME:-$HOME/.cache/verify-role-manager}"
 HARNESS="$VERIFY_HOME/harness"
 RUNS="$VERIFY_HOME/runs"
-PLAYWRIGHT_VERSION="1.65.1"
+# Committed harness manifest + lockfile; the Playwright version comes from the lockfile.
+HARNESS_SRC="$SKILL_DIR/harness"
+PLAYWRIGHT_VERSION="$(node -p "require('$HARNESS_SRC/package-lock.json').packages['node_modules/playwright'].version")"
 IMAGE_REPO="role-manager-verify"
 
 die() { echo "verify: $*" >&2; exit 1; }
@@ -82,8 +84,10 @@ wait_http() { # url timeout_s
   return 1
 }
 
+# Ready = installed from the committed lockfile (same bytes) at the version it pins.
 harness_ready() {
-  [ -f "$HARNESS/node_modules/playwright/package.json" ] &&
+  cmp -s "$HARNESS_SRC/package-lock.json" "$HARNESS/package-lock.json" &&
+    [ -f "$HARNESS/node_modules/playwright/package.json" ] &&
     [ "$(node -p "require('$HARNESS/node_modules/playwright/package.json').version")" = "$PLAYWRIGHT_VERSION" ]
 }
 
@@ -91,11 +95,10 @@ harness_ready() {
 
 cmd_setup() {
   mkdir -p "$HARNESS"
-  [ -f "$HARNESS/package.json" ] ||
-    echo '{ "name": "verify-role-manager-harness", "private": true }' > "$HARNESS/package.json"
   if ! harness_ready; then
-    say "installing playwright@$PLAYWRIGHT_VERSION into $HARNESS"
-    npm install --prefix "$HARNESS" --no-audit --no-fund --silent "playwright@$PLAYWRIGHT_VERSION"
+    say "installing playwright@$PLAYWRIGHT_VERSION into $HARNESS (npm ci, hash-pinned lockfile)"
+    cp "$HARNESS_SRC/package.json" "$HARNESS_SRC/package-lock.json" "$HARNESS/"
+    npm ci --prefix "$HARNESS" --no-audit --no-fund --silent
   fi
   "$HARNESS/node_modules/.bin/playwright" install chromium >/dev/null
   say "harness ready: playwright $PLAYWRIGHT_VERSION in $HARNESS"

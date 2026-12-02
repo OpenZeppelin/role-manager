@@ -45,9 +45,12 @@ the server lives.
 - Docker mode needs a running Docker daemon. It does not need `node_modules`: the image installs
   from the lockfile itself.
 - Outbound network: Sepolia public RPC and the access-control indexer. No API keys needed.
-- Playwright is **not** a repo dependency and must not become one. `verify.sh setup` installs
-  `playwright@1.65.1` into `~/.cache/verify-role-manager/harness` (override the root with
-  `VERIFY_HOME`), and `drive.mjs` loads it from there. The harness uses `npm install --prefix`,
+- Playwright is **not** a repo dependency and must not become one. `verify.sh setup` copies
+  `harness/package.json` and `harness/package-lock.json` (playwright 1.65.1, hash-pinned) into
+  `~/.cache/verify-role-manager/harness` (override the root with `VERIFY_HOME`) and runs `npm ci`
+  there, which verifies every package hash; `drive.mjs` loads Playwright from there. To bump it,
+  edit `harness/package.json` and regenerate the lockfile with `npm install --package-lock-only`
+  in a copy outside the repo; setup reinstalls when the lockfile changes. The harness uses npm,
   not pnpm, on purpose: it lives outside the workspace, and npm keeps it clear of the repo's pnpm
   settings (release-age gate, overrides, `.pnpmfile.cjs` hooks) and its store.
 

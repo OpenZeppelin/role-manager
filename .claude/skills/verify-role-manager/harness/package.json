@@ -1,0 +1,8 @@
+{
+  "name": "verify-role-manager-harness",
+  "private": true,
+  "description": "Playwright harness for the verify-role-manager skill. verify.sh setup copies this file and package-lock.json to $VERIFY_HOME/harness and runs npm ci there, so every package hash is verified. Not part of the pnpm workspace.",
+  "dependencies": {
+    "playwright": "1.65.1"
+  }
+}
