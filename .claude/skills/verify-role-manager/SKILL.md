@@ -198,7 +198,11 @@ profile is not yours.
   or `relay`. Force one with `VERIFY_BROWSER_EGRESS=direct|relay` (default `auto`). If neither gets
   through, the journey reports **BLOCKED** (exit 3), an environment problem: re-run it, do not
   report it as an app result. For any data failure, read `network-failures.txt` in the journey's
-  evidence before blaming the app.
+  evidence before blaming the app. The likely cause was a per-app firewall (LuLu) holding
+  connections from the Playwright Chromium binary behind unanswered prompts. Once Chromium was
+  allowed, both modes passed with `egress direct` and warm-ups of 0.1-0.5 s per host (runs
+  rm-20261202-073226-72685, rm-20261202-073744-79615). So when `egress relay` shows up, check the
+  firewall's rules for Chromium first, and keep the relay only as the fallback.
 - **Live data is slow and external.** Roles, members and history come from public Sepolia RPC and the
   indexer: allow ~15 s (journeys wait up to 60 s). If RPC or the indexer is down, journeys fail at the
   data step. Report that as an outage, not as a regression, after checking the same journey on the base.
