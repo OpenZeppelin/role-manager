@@ -3,6 +3,6 @@
   "private": true,
   "description": "pnpm CLI for the Docker build stage. Keep in sync with packageManager in the root package.json. Installed with npm ci so the lockfile hash is verified.",
   "dependencies": {
-    "pnpm": "11.1.0"
+    "pnpm": "11.11.0"
   }
 }
