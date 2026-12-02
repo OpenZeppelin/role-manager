@@ -74,6 +74,9 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # Always rebuild the runtime stage instead of reusing it from the GHA cache: it is cheap,
+          # and a cached copy would ship security updates from the run that first built it
+          no-cache-filters: runner
           load: true
           build-args: |
             VITE_EXPORT_ENV=production
@@ -101,6 +104,9 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # Always rebuild the runtime stage instead of reusing it from the GHA cache: it is cheap,
+          # and a cached copy would ship security updates from the run that first built it
+          no-cache-filters: runner
           build-args: |
             VITE_EXPORT_ENV=production
             VITE_APP_CFG_FEATURE_FLAG_ANALYTICS_ENABLED=true
