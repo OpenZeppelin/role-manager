@@ -1,0 +1,12 @@
+# OSV-Scanner configuration, also read by the OpenSSF Scorecard Vulnerabilities check.
+# Format: https://google.github.io/osv-scanner/configuration/#ignore-vulnerabilities-by-id
+
+# elliptic <= 6.6.1 (CVE-2025-14505): no patched version exists. It is only reached through
+# @openzeppelin/adapter-stellar > @creit.tech/stellar-wallets-kit > @hot-wallet/sdk >
+# @near-js/crypto > secp256k1 > elliptic. The flaw is in ECDSA signing (nonce k truncation);
+# @hot-wallet/sdk only calls PublicKey.from for NEP-0314 verification and never signs, and the
+# app never holds NEAR or secp256k1 private keys. Remove this entry when a fixed elliptic, or a
+# @near-js/crypto / @hot-wallet/sdk release without it, is available.
+[[IgnoredVulns]]
+id = "GHSA-848j-6mx2-7j84"
+reason = "elliptic ECDSA signing flaw; no fix exists and no signing path is reachable in Role Manager (the HOT Wallet module only verifies public keys)"

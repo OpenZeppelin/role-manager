@@ -52,6 +52,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "dexie": "4.4.2",
     "fake-indexeddb": "^6.2.5",
+    "fast-check": "^4.11.0",
     "tailwindcss": "^4.2.2",
     "tailwindcss-animate": "^1.0.7"
   }

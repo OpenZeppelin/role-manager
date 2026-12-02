@@ -28,8 +28,11 @@ RUN apt-get update && apt-get install -y python-is-python3 build-essential && rm
 # Clear any potential corrupted Node.js cache that might cause gyp issues
 RUN rm -rf /root/.cache/node-gyp /root/.npm /root/.node-gyp || true
 
-# Install pnpm at the version pinned in package.json#packageManager
-RUN npm install -g pnpm@11.1.0
+# Install pnpm at the version pinned in package.json#packageManager. `npm ci` installs it
+# from the committed docker/pnpm lockfile and verifies its integrity hash.
+COPY ./docker/pnpm/package.json ./docker/pnpm/package-lock.json /opt/pnpm/
+RUN npm ci --prefix /opt/pnpm --ignore-scripts --no-audit --no-fund
+ENV PATH="/opt/pnpm/node_modules/.bin:${PATH}"
 
 # Copy workspace configuration files
 # Note: .pnpmfile.cjs is included because pnpm-lock.yaml has a checksum for it.
@@ -93,12 +96,15 @@ RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
-# Install 'serve' to run the static application, then remove npm, npx, corepack and the npm
-# cache: the runtime image only needs node and serve, and npm's bundled dependencies would
+# Install 'serve' to run the static application from the committed docker/serve lockfile
+# (`npm ci` verifies every package hash), then remove npm, npx, corepack and the npm cache:
+# the runtime image only needs node and serve, and npm's bundled dependencies would
 # otherwise ship in it
-RUN npm install -g serve@14.2.8 \
+COPY ./docker/serve/package.json ./docker/serve/package-lock.json /opt/serve/
+RUN npm ci --prefix /opt/serve --omit=dev --ignore-scripts --no-audit --no-fund \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /root/.npm
+ENV PATH="/opt/serve/node_modules/.bin:${PATH}"
 
 # Copy the built application from the base stage
 COPY --from=base /app/apps/role-manager/dist ./dist
