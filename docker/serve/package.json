@@ -1,8 +1,0 @@
-{
-  "name": "role-manager-docker-serve",
-  "private": true,
-  "description": "Static file server for the Docker runtime stage. Installed with npm ci so every package hash is verified.",
-  "dependencies": {
-    "serve": "14.2.8"
-  }
-}

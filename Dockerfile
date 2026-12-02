@@ -83,44 +83,23 @@ RUN --mount=type=secret,id=etherscan_api_key \
         fi && \
         pnpm build:app'
 
-# Runtime stage - using a slim image for a smaller footprint
-FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS runner
+# Runtime stage: static-web-server, a single static binary on an empty (scratch) base image.
+# The image has no shell, node or package manager, so there are no OS packages to patch.
+FROM docker.io/joseluisq/static-web-server:2.44.3@sha256:ccf2d666ffe5f8ef2ec96bc40f07757605998c04b78f7d8fdb98a584dd4f5717 AS runner
 
-# Set NODE_ENV to production for the final runtime image
-ENV NODE_ENV=production
-
-WORKDIR /app
-
-# Apply Debian security updates published after the pinned base image digest
-RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install 'serve' to run the static application from the committed docker/serve lockfile
-# (`npm ci` verifies every package hash), then remove npm, npx, corepack and the npm cache:
-# the runtime image only needs node and serve, and npm's bundled dependencies would
-# otherwise ship in it
-COPY ./docker/serve/package.json ./docker/serve/package-lock.json /opt/serve/
-RUN npm ci --prefix /opt/serve --omit=dev --ignore-scripts --no-audit --no-fund \
-    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
-        /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /root/.npm
-ENV PATH="/opt/serve/node_modules/.bin:${PATH}"
+# Server settings: port 3000, app routes (dot-free paths) get index.html, a missing file is a
+# 404 (never index.html), compression, Cache-Control (see the comments in the file)
+COPY ./docker/static-web-server.toml /etc/static-web-server/config.toml
+ENV SERVER_CONFIG_FILE=/etc/static-web-server/config.toml
 
 # Copy the built application from the base stage
-COPY --from=base /app/apps/role-manager/dist ./dist
+COPY --from=base /app/apps/role-manager/dist /app/dist
 
-# serve config, read with --config. Only extensionless paths (app routes such as /roles) fall
-# back to index.html; a missing file, e.g. an old or new /assets/*.js during a rolling deploy,
-# gets a 404 instead of index.html with 200, which the CDN would cache as JavaScript.
-# index.html is sent with no-cache, hashed /assets/* with a one-year immutable cache, and the
-# 404 page with no-store. serve matches header rules against the file it sends, so a 404 only
-# avoids the /assets/* rule when 404.html exists in dist.
-COPY ./docker/serve/serve.json /opt/serve/serve.json
-COPY ./docker/serve/404.html ./dist/404.html
+# Run as an unprivileged user (nobody); port 3000 needs no privileges
+USER 65534:65534
 
 # Expose the port the app will run on
 EXPOSE 3000
 
-# Start the server to serve the static files from the 'dist' folder. No -s (--single): it
-# rewrites every missing path, files included, to index.html
-CMD ["serve", "dist", "-l", "3000", "--config", "/opt/serve/serve.json"]
+# Serve the static files from /app/dist with the settings above
+ENTRYPOINT ["/static-web-server"]
