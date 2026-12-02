@@ -67,6 +67,12 @@ load_instance() {
   . "$RUN_DIR/instance.env"
 }
 
+# True if a ps command line is the vite server this run launched on $PORT ("--port 5190" must not
+# match "--port 51900").
+is_our_vite() {
+  [[ "$1" == *vite* && " $1 " == *" --port $PORT "* ]]
+}
+
 wait_http() { # url timeout_s
   local _
   for _ in $(seq "$2"); do
@@ -114,7 +120,11 @@ write_instance() { # key=value...
 git_rev() {
   local sha dirty=""
   sha=$(git -C "$REPO_ROOT" rev-parse --short HEAD)
-  [ -z "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=no)" ] || dirty="+dirty"
+  # Tracked edits anywhere, or untracked files where Vite / the Docker build would pick them up.
+  if [ -n "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=no)" ] ||
+    [ -n "$(git -C "$REPO_ROOT" ls-files --others --exclude-standard -- apps packages)" ]; then
+    dirty="+dirty"
+  fi
   echo "$sha$dirty"
 }
 
@@ -205,7 +215,7 @@ cmd_doctor() {
     if [ "$MODE" = dev ]; then
       local cmdline; cmdline=$(ps -p "$PID" -o command= 2>/dev/null || true)
       if [ -z "$cmdline" ]; then fail+=("process $PID not running")
-      elif ! [[ "$cmdline" == *vite* && "$cmdline" == *"--port $PORT"* ]]; then fail+=("pid $PID is not our vite: $cmdline")
+      elif ! is_our_vite "$cmdline"; then fail+=("pid $PID is not our vite: $cmdline")
       else echo "process: $PID $cmdline"; fi
       if port_listening "$PORT" | grep -qx "$PID"; then echo "port: $PORT owned by $PID"
       else fail+=("port $PORT not owned by $PID (owners: $(port_listening "$PORT" | tr '\n' ' '))"); fi
@@ -216,18 +226,19 @@ cmd_doctor() {
       [ "$running" = true ] && echo "container: $CONTAINER running" || fail+=("container $CONTAINER state: $running")
       local label; label=$(docker inspect -f '{{index .Config.Labels "verify-role-manager.run"}}' "$CONTAINER" 2>/dev/null || true)
       [ "$label" = "$RUN_ID" ] || fail+=("container $CONTAINER is not labelled for run $RUN_ID")
-      local mapped; mapped=$(docker port "$CONTAINER" 3000/tcp 2>/dev/null | head -1)
+      local mapped; mapped=$(docker port "$CONTAINER" 3000/tcp 2>/dev/null | head -1 || true)
       [ "$mapped" = "127.0.0.1:$PORT" ] && echo "port: $mapped -> 3000" || fail+=("port map is '$mapped', expected 127.0.0.1:$PORT")
       local img; img=$(docker inspect -f '{{.Image}}' "$CONTAINER" 2>/dev/null || true)
       [ "$img" = "$IMAGE_ID" ] && echo "build: image $IMAGE ($IMAGE_ID) from $GIT_REV" || fail+=("container image $img != $IMAGE_ID")
       docker logs "$CONTAINER" > "$EVIDENCE/server.log" 2>&1 || true
     fi
     local code title
-    code=$(curl -s -o "$RUN_DIR/index.html" -w '%{http_code}' "$URL/" || echo 000)
+    # curl prints 000 itself on connection failure; '|| true' only keeps set -e from aborting
+    code=$(curl -s -o "$RUN_DIR/index.html" -w '%{http_code}' "$URL/" || true)
     title=$(grep -o '<title>[^<]*</title>' "$RUN_DIR/index.html" 2>/dev/null | head -1 || true)
     [ "$code" = 200 ] && [ "$title" = "<title>Role Manager</title>" ] && echo "http: / -> $code $title" ||
       fail+=("GET / -> $code '$title'")
-    code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/roles" || echo 000)
+    code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/roles" || true)
     [ "$code" = 200 ] && echo "http: /roles (SPA fallback) -> $code" || fail+=("GET /roles -> $code")
     rm -f "$RUN_DIR/index.html"
     if harness_ready; then
@@ -289,7 +300,7 @@ cmd_cleanup() {
   . "$RUN_DIR/instance.env"
   if [ "$MODE" = dev ]; then
     local cmdline; cmdline=$(ps -p "$PID" -o command= 2>/dev/null || true)
-    if [[ "$cmdline" == *vite* && "$cmdline" == *"--port $PORT"* ]]; then
+    if is_our_vite "$cmdline"; then
       kill "$PID"
       local _; for _ in $(seq 20); do ps -p "$PID" >/dev/null 2>&1 || break; sleep 0.5; done
       ps -p "$PID" >/dev/null 2>&1 && kill -9 "$PID"
@@ -358,6 +369,7 @@ cmd_runs() {
   [ -d "$RUNS" ] || { say "no runs yet"; return 0; }
   local d
   for d in "$RUNS"/*/; do
+    [ -d "$d" ] || { say "no runs yet"; return 0; } # unmatched glob: empty runs dir
     d=${d%/}
     if [ -f "$d/instance.env" ]; then
       echo "$(basename "$d")  LIVE  $(grep -E '^(MODE|URL)=' "$d/instance.env" | tr '\n' ' ')"

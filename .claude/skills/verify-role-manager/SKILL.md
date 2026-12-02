@@ -47,7 +47,9 @@ the server lives.
 - Outbound network: Sepolia public RPC and the access-control indexer. No API keys needed.
 - Playwright is **not** a repo dependency and must not become one. `verify.sh setup` installs
   `playwright@1.65.1` into `~/.cache/verify-role-manager/harness` (override the root with
-  `VERIFY_HOME`), and `drive.mjs` loads it from there.
+  `VERIFY_HOME`), and `drive.mjs` loads it from there. The harness uses `npm install --prefix`,
+  not pnpm, on purpose: it lives outside the workspace, and npm keeps it clear of the repo's pnpm
+  settings (release-age gate, overrides, `.pnpmfile.cjs` hooks) and its store.
 
 ## Launch
 
@@ -200,8 +202,19 @@ profile is not yours.
 - **Live data is slow and external.** Roles, members and history come from public Sepolia RPC and the
   indexer: allow ~15 s (journeys wait up to 60 s). If RPC or the indexer is down, journeys fail at the
   data step. Report that as an outage, not as a regression, after checking the same journey on the base.
-- **Mainnet is disabled** by `public/app.config.json` (`mainnet_networks_disabled`), in dev and Docker
-  alike, so a banner says "Mainnet networks are disabled on this hosted Role Manager". Use testnets.
+- **Mainnet differs per mode, by design.** `public/app.config.json` sets
+  `mainnet_networks_disabled: true`, but `VITE_APP_CFG_FEATURE_FLAG_*` env vars override it (they are
+  applied after the JSON in `apps/role-manager/src/main.tsx`), and the Dockerfile sets
+  `VITE_APP_CFG_FEATURE_FLAG_MAINNET_NETWORKS_DISABLED=false` by default. So:
+  - **dev**: mainnet disabled. The "Mainnet networks are disabled on this hosted Role Manager" banner
+    shows and the sidebar starts on "Sepolia" (every dev run, e.g. `rm-20261202-033550-66166`).
+  - **docker**: mainnet enabled. No banner, and the sidebar starts on "Ethereum mainnet" (both
+    Docker runs so far, `rm-20261202-032808-58563` and `rm-20261202-034120-72662`).
+
+  Neither is a bug. Journeys choose "Sepolia testnet" first so both modes start alike. A Docker image
+  built with `--build-arg VITE_APP_CFG_FEATURE_FLAG_MAINNET_NETWORKS_DISABLED=true` (the hosted
+  build) behaves like dev here.
+
 - **Network menu names need `exact: true`.** "Sepolia testnet" is also a substring of "Arbitrum Sepolia
   testnet" and five more.
 - **Docker build context.** The Dockerfile copies only the root manifests and configs

@@ -13,8 +13,8 @@ named here exists in `../scripts/drive.mjs` under the same name.
   the Address Book is empty. Journeys that need a contract add it through the real dialog first.
 - Network "Sepolia testnet" (EVM) is reachable through public RPC and the access-control indexer.
   Data usually lands in ~15 s, and journeys wait up to 60 s.
-- Contract journeys first choose `Sepolia testnet` in the sidebar network selector: on load it can
-  come up as either "Sepolia" or "Ethereum mainnet".
+- Contract journeys first choose `Sepolia testnet` in the sidebar network selector. It starts on
+  "Sepolia" in dev and on "Ethereum mainnet" in Docker, where the Dockerfile enables mainnet.
 - Never drive an instance this run did not launch.
 
 ## Test contracts (Sepolia, team-owned mocks)

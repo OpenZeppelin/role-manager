@@ -61,13 +61,22 @@ contract is always `ownable`.
 
 ## Gotchas
 
-- The empty-state entry never shows the dialog's `Contract Added` step: the new contract is
-  auto-selected, the empty state unmounts with its dialog, and only the toast confirms the add. The
-  sidebar entry shows the full success step. Prove both: they are different code paths.
-- On load, the sidebar network selector came up as the disabled "Ethereum mainnet" in about 1 of 5
-  runs (otherwise "Sepolia"). With mainnet selected, a Sepolia contract added from the empty state
-  is saved but not selected, and the empty state stays after `Done`. The journeys pick Sepolia
-  first. Preselecting a disabled network looks like an app bug worth its own issue.
+- The starting sidebar network differs per mode, by design: dev starts on "Sepolia" (mainnet
+  disabled by `app.config.json`), Docker on "Ethereum mainnet" (the Dockerfile's env enables
+  mainnet). See the mainnet gotcha in `../SKILL.md`. The journey chooses "Sepolia testnet" first
+  so both modes run the same path.
+- The empty-state entry depends on that network:
+  - **Sidebar on Sepolia** (same network as the new contract): the contract is auto-selected, the
+    empty state unmounts with its dialog, and only the toast confirms the add. The `Contract Added`
+    step never shows. Seen in every dev run, e.g. `rm-20261202-033550-66166` `add-contract-033637`.
+  - **Sidebar on Ethereum mainnet** (Docker default, different network): the dialog shows
+    `Contract Added`, but after `Done` the contract is not selected and the Dashboard stays on
+    "No Contract Selected". Seen in `rm-20261202-032808-58563` `add-contract-032922`, before the
+    journey selected Sepolia. Likely a real app gap: `DashboardEmptyState` passes no
+    `onContractAdded` to its dialog, while the sidebar dialog calls `selectContractById`, which
+    switches networks. Worth an issue.
+    The sidebar entry shows the full success step and selects the contract either way. Prove both
+    entries: they are different code paths.
 - In a short viewport, `Add` sits below the dialog edge and a click lands on the backdrop, closing
   the dialog. Keep the 1440x1400 viewport and scroll the button into view.
 - Picking `Ethereum (EVM)` while the sidebar network selector still reads "Loading networks..."

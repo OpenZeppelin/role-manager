@@ -15,7 +15,8 @@ import path from 'node:path';
 const VERIFY_HOME =
   process.env.VERIFY_HOME || path.join(os.homedir(), '.cache/verify-role-manager');
 const require = createRequire(path.join(VERIFY_HOME, 'harness', 'package.json'));
-const { chromium } = require('playwright');
+// Loaded in main() so a missing harness reports BLOCKED (exit 3) instead of crashing.
+let chromium;
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => {
@@ -97,8 +98,14 @@ async function startRelay() {
     res.end('CONNECT only');
   });
   server.on('connect', (req, client, head) => {
-    const [host, port] = req.url.split(':');
-    const upstream = net.connect(Number(port) || 443, host, () => {
+    // req.url is the CONNECT authority: "host:443" or "[ipv6]:443". Relay HTTPS (443) only.
+    const m = /^(?:\[([^\]]+)\]|([^:\[\]]+)):(\d+)$/.exec(req.url || '');
+    const host = m && (m[1] || m[2]);
+    if (!host || m[3] !== '443') {
+      client.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+      return;
+    }
+    const upstream = net.connect(443, host, () => {
       client.write('HTTP/1.1 200 Connection Established\r\n\r\n');
       if (head?.length) upstream.write(head);
       upstream.pipe(client);
@@ -166,8 +173,10 @@ async function warmUp(context, timeoutMs) {
  *
  * Egress (VERIFY_BROWSER_EGRESS): "direct" = browser's own network only; "relay" = always through
  * the CONNECT relay above; "auto" (default) = direct first, relay if direct cannot warm up. The
- * warm-up runs from the app's origin (Chromium partitions connection pools by site) and only opens
- * connections; the app still makes all of its own requests. If nothing gets through the journey
+ * warm-up runs from the app's origin (Chromium partitions connection pools by site) and sends one
+ * real request per data host (RPC eth_chainId, indexer {__typename}, Etherscan eth_blockNumber,
+ * Sourcify root) to open and prove the connections. It does not touch app state; the app still
+ * makes all of its own requests. If nothing gets through the journey
  * is BLOCKED (environment), not FAIL (app).
  */
 async function launchWithNetwork() {
@@ -205,29 +214,33 @@ async function launchWithNetwork() {
   return null;
 }
 
+function writeResult(status, error, egress) {
+  fs.writeFileSync(
+    path.join(OUT, 'result.json'),
+    JSON.stringify(
+      { journey: JOURNEY, mode: args.mode, url: URL_BASE, egress, status, error, steps: journal },
+      null,
+      2
+    )
+  );
+}
+
+/** Environment problem (browser network, harness, launch): BLOCKED, exit 3, result.json written. */
+function blocked(error) {
+  log(`\n**BLOCKED**: ${error}`);
+  writeResult('blocked', error, null);
+  relay?.server.close();
+  console.log(`${JOURNEY}: BLOCKED`);
+  process.exit(3);
+}
+
 async function main() {
+  ({ chromium } = require('playwright'));
   const launched = await launchWithNetwork();
   if (!launched) {
-    const error =
-      'browser could not reach the Sepolia data hosts directly or through the relay: machine network, not the app';
-    log(`\n**BLOCKED**: ${error}`);
-    fs.writeFileSync(
-      path.join(OUT, 'result.json'),
-      JSON.stringify(
-        {
-          journey: JOURNEY,
-          mode: args.mode,
-          url: URL_BASE,
-          status: 'blocked',
-          error,
-          steps: journal,
-        },
-        null,
-        2
-      )
+    blocked(
+      'browser could not reach the Sepolia data hosts directly or through the relay: machine network, not the app'
     );
-    console.log(`${JOURNEY}: BLOCKED`);
-    process.exit(3);
   }
   const { browser, context, egress } = launched;
   await context.tracing.start({ screenshots: true, snapshots: true });
@@ -263,18 +276,11 @@ async function main() {
       .slice(0, 6)
       .join('\n');
     log(`\n**FAIL**: ${error}`);
-    await t.shot('failure').catch(() => {});
+    await t.captureFailure();
   }
-  await context.tracing.stop({ path: path.join(OUT, 'trace.zip') });
-  await browser.close();
-  fs.writeFileSync(
-    path.join(OUT, 'result.json'),
-    JSON.stringify(
-      { journey: JOURNEY, mode: args.mode, url: URL_BASE, egress, status, error, steps: journal },
-      null,
-      2
-    )
-  );
+  await context.tracing.stop({ path: path.join(OUT, 'trace.zip') }).catch(() => {});
+  await browser.close().catch(() => {});
+  writeResult(status, error, egress);
   relay?.server.close();
   log(`\nresult: ${status.toUpperCase()} (${OUT})`);
   console.log(`${JOURNEY}: ${status.toUpperCase()}`);
@@ -301,6 +307,32 @@ function makeKit(page) {
       fs.writeFileSync(`${base}.aria.txt`, await (locator || page.locator('body')).ariaSnapshot());
       log(`  - evidence: ${n}-${name}.png, ${n}-${name}.aria.txt`);
     },
+    /**
+     * Best-effort evidence after a failure: viewport screenshot (a full-page one can hang on a page
+     * that never finished loading), then the ARIA tree. Each part that cannot be captured is logged
+     * instead of silently skipped.
+     */
+    async captureFailure() {
+      const n = String(++shotNo).padStart(2, '0');
+      const base = path.join(OUT, `${n}-failure`);
+      const got = [];
+      try {
+        await page.screenshot({ path: `${base}.png`, timeout: 15_000 });
+        got.push(`${n}-failure.png`);
+      } catch (e) {
+        log(`  - failure screenshot not captured: ${String(e?.message || e).split('\n')[0]}`);
+      }
+      try {
+        fs.writeFileSync(
+          `${base}.aria.txt`,
+          await page.locator('body').ariaSnapshot({ timeout: 10_000 })
+        );
+        got.push(`${n}-failure.aria.txt`);
+      } catch (e) {
+        log(`  - failure ARIA snapshot not captured: ${String(e?.message || e).split('\n')[0]}`);
+      }
+      if (got.length) log(`  - evidence: ${got.join(', ')}`);
+    },
     nav: (name) => page.getByRole('button', { name, exact: true }),
     main: () => page.getByRole('main'),
   };
@@ -313,7 +345,9 @@ function makeKit(page) {
 async function openApp(t, route = '/') {
   const { page } = t;
   await t.step(`open ${route}`, async () => {
-    await page.goto(URL_BASE + route, { timeout: 60_000 });
+    // 'domcontentloaded', not 'load': on a loaded machine 'load' (all subresources) can exceed the
+    // timeout. Usability is proven by the nav buttons and network list below.
+    await page.goto(URL_BASE + route, { timeout: 60_000, waitUntil: 'domcontentloaded' });
     for (const name of [
       'Dashboard',
       'Authorized Accounts',
@@ -337,8 +371,9 @@ async function openApp(t, route = '/') {
 
 /**
  * Choose "Sepolia testnet" in the sidebar network selector, as a user would, so every journey starts
- * from the same network. On load the selector has come up as either "Sepolia" or the (disabled)
- * "Ethereum mainnet"; with mainnet selected a newly added Sepolia contract is not auto-selected.
+ * from the same network. It starts on "Sepolia" in dev (mainnet disabled by app.config.json) and on
+ * "Ethereum mainnet" in Docker (the Dockerfile env enables mainnet); with mainnet selected a Sepolia
+ * contract added from the Dashboard empty state is saved but not selected.
  */
 async function selectSepolia(t) {
   const { page } = t;
@@ -379,6 +414,8 @@ async function until(fn, timeout, what) {
   }
   throw new Error(`timed out after ${timeout / 1000}s waiting for ${what}`);
 }
+
+const escapeRegExp = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const text = async (loc) => (await loc.innerText()).replace(/\s+/g, ' ').trim();
 
@@ -500,7 +537,7 @@ async function addContract(t, mock, via = 'sidebar') {
   }
   await t.step('read the sidebar contract selector', async () => {
     await page
-      .getByRole('button', { name: new RegExp(mock.name) })
+      .getByRole('button', { name: new RegExp(escapeRegExp(mock.name)) })
       .first()
       .waitFor({ timeout: 15_000 });
     return `selector shows "${mock.name}"`;
@@ -537,7 +574,13 @@ async function goTo(t, nav, route) {
   });
 }
 
-const dataRows = (table) => table.getByRole('row').filter({ has: table.page().getByRole('cell') });
+// Data rows contain cells; empty states ("No Role Changes Found") render as a row whose single cell
+// holds a heading, so rows with a heading are not data.
+const dataRows = (table) =>
+  table
+    .getByRole('row')
+    .filter({ has: table.page().getByRole('cell') })
+    .filter({ hasNot: table.page().getByRole('heading') });
 
 const JOURNEYS = {
   /** Doctor's browser check: the shell renders and nothing throws. */
@@ -769,4 +812,8 @@ const JOURNEYS = {
   },
 };
 
-main();
+main().catch((e) => {
+  // Anything that escapes main (Playwright missing, browser launch, tracing) is an environment
+  // problem, not an app result.
+  blocked(`harness error: ${String(e?.message || e).split('\n')[0]}`);
+});
