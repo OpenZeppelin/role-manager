@@ -21,7 +21,7 @@
     "@creit.tech/stellar-wallets-kit": "1.9.5",
     "@openzeppelin/adapter-evm": "^6.0.0",
     "@openzeppelin/adapter-polkadot": "^7.0.0",
-    "@openzeppelin/adapter-stellar": "^6.0.0",
+    "@openzeppelin/adapter-stellar": "^6.0.2",
     "@openzeppelin/ui-components": "3.13.0",
     "@openzeppelin/ui-react": "^3.3.2",
     "@openzeppelin/ui-renderer": "^3.4.2",
