@@ -2,14 +2,27 @@
  * Ecosystem-agnostic source check (SAC support, SF-1 INV-15; spec "Ecosystem-Agnostic Rule").
  *
  * App source must hold no contract-kind or ecosystem-specific text for this feature: the adapter
- * supplies it. This is the one copy of the word list. SF-2 and SF-3 extend BANNED_TERMS here
- * rather than adding a second check.
+ * supplies it. This is the one copy of the word lists. SF-2 and SF-3 extend BANNED_TERMS (the
+ * whole tree) and GENERIC_COPY_TERMS (the app's own generic sentences, SF-2 INV-17) here rather
+ * than adding a second check.
  * (artifacts/001-sac-support/sf-1-sac-recognition/03-invariants.md)
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { AccountsEmptyState } from '../components/AuthorizedAccounts/AccountsEmptyState';
+import { ChangesEmptyState } from '../components/RoleChanges/ChangesEmptyState';
+import { RolesEmptyState } from '../components/Roles/RolesEmptyState';
+import {
+  ADMIN_UNREADABLE_MESSAGE,
+  NO_ADMIN_DESCRIPTION,
+  NO_ADMIN_TITLE,
+  SINGLE_ADMIN_ROLE_DESCRIPTION,
+} from '../constants/roles';
 
 interface BannedTerm {
   /** What the failure message names. */
@@ -28,6 +41,9 @@ const BANNED_TERMS: readonly BannedTerm[] = [
   { name: 'set_admin', pattern: /set_admin/i, addedBy: 'SF-1' },
   { name: 'clawback', pattern: /clawback/i, addedBy: 'SF-1' },
   { name: 'SAC (whole word)', pattern: /\bsac\b/i, addedBy: 'SF-1' },
+  { name: 'XLM (whole word)', pattern: /\bxlm\b/i, addedBy: 'SF-2' },
+  { name: 'issuer', pattern: /issuer/i, addedBy: 'SF-2' },
+  { name: 'trustline', pattern: /trust\s*line/i, addedBy: 'SF-2' },
   {
     name: "declare module '@openzeppelin/ui-types' (type bridge, design D8)",
     pattern: /declare\s+module\s+['"]@openzeppelin\/ui-types['"]/,
@@ -94,5 +110,95 @@ describe('INV-15: app source holds no contract-specific text for this feature', 
       expect(isExcluded(join('hooks', 'foo.spec.ts'))).toBe(true);
       expect(isExcluded(join('constants', 'capabilities.ts'))).toBe(false);
     });
+  });
+});
+
+// =============================================================================
+// SF-2 INV-17: the app's own generic copy for single-admin and no-admin views
+// =============================================================================
+
+/**
+ * Words the app's generic sentences must not contain. Stricter than BANNED_TERMS: "asset",
+ * "native" and "mint" are legitimate elsewhere in the tree, but not in copy that any adapter's
+ * contract may be shown with. The admin's powers come only from the adapter's adminDescription.
+ */
+const GENERIC_COPY_TERMS: readonly BannedTerm[] = [
+  { name: 'stellar', pattern: /stellar/i, addedBy: 'SF-2' },
+  { name: 'asset', pattern: /asset/i, addedBy: 'SF-2' },
+  { name: 'SAC (whole word)', pattern: /\bsac\b/i, addedBy: 'SF-2' },
+  { name: 'XLM', pattern: /xlm/i, addedBy: 'SF-2' },
+  { name: 'native', pattern: /native/i, addedBy: 'SF-2' },
+  { name: 'issuer', pattern: /issuer/i, addedBy: 'SF-2' },
+  { name: 'mint', pattern: /mint/i, addedBy: 'SF-2' },
+  { name: 'clawback', pattern: /claw\s*back/i, addedBy: 'SF-2' },
+  { name: 'trustline', pattern: /trust\s*line/i, addedBy: 'SF-2' },
+  { name: 'OpenZeppelin', pattern: /openzeppelin/i, addedBy: 'SF-2' },
+  { name: 'AccessControl', pattern: /accesscontrol/i, addedBy: 'SF-2' },
+  { name: 'Ownable', pattern: /ownable/i, addedBy: 'SF-2' },
+];
+
+function findGenericCopyTerms(text: string): string[] {
+  return GENERIC_COPY_TERMS.filter((term) => term.pattern.test(text)).map((term) => term.name);
+}
+
+/** The D11 "not supported" sentences as each component renders them, without its title. */
+function unsupportedSentences(): Record<string, string> {
+  const text = (html: string) => html.replace(/<[^>]+>/g, ' ');
+  return {
+    RolesEmptyState: text(
+      renderToStaticMarkup(createElement(RolesEmptyState, { contractName: 'X' }))
+    ),
+    AccountsEmptyState: text(
+      renderToStaticMarkup(createElement(AccountsEmptyState, { contractName: 'X' }))
+    ),
+    ChangesEmptyState: text(
+      renderToStaticMarkup(createElement(ChangesEmptyState, { contractName: 'X' }))
+    ),
+  };
+}
+
+describe('SF-2 INV-17: the app\u2019s generic copy holds no contract-specific word', () => {
+  it('the single-admin and no-admin constants', () => {
+    const constants = {
+      SINGLE_ADMIN_ROLE_DESCRIPTION,
+      NO_ADMIN_TITLE,
+      NO_ADMIN_DESCRIPTION,
+      ADMIN_UNREADABLE_MESSAGE,
+    };
+    const violations = Object.entries(constants).flatMap(([name, value]) =>
+      findGenericCopyTerms(value).map((term) => `${name}: ${term}`)
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it('the three "not supported" sentences (design D11)', () => {
+    const violations = Object.entries(unsupportedSentences()).flatMap(([name, value]) =>
+      findGenericCopyTerms(value).map((term) => `${name}: ${term}`)
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it('the matcher catches each word and passes the real generic sentences', () => {
+    expect(findGenericCopyTerms('The asset admin can mint and claw back.')).toEqual([
+      'asset',
+      'mint',
+      'clawback',
+    ]);
+    expect(findGenericCopyTerms('The native XLM issuer')).toEqual(['XLM', 'native', 'issuer']);
+    expect(
+      findGenericCopyTerms('Does not implement OpenZeppelin AccessControl or Ownable')
+    ).toEqual(['OpenZeppelin', 'AccessControl', 'Ownable']);
+    expect(findGenericCopyTerms('This contract has no admin. There is nothing to manage.')).toEqual(
+      []
+    );
+  });
+
+  it('the tree-wide list catches the SF-2 additions', () => {
+    expect(findBannedTerms('the XLM issuer and its trust line')).toEqual([
+      'XLM (whole word)',
+      'issuer',
+      'trustline',
+    ]);
+    expect(findBannedTerms('const xlmBalance = 1; // flexlm')).toEqual([]);
   });
 });
