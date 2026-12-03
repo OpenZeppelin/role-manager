@@ -25,7 +25,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type {
+  AccessControlLabels,
   AccessControlService,
+  AdminInfo,
   ExecutionConfig,
   OperationResult,
   RoleAssignment,
@@ -36,6 +38,7 @@ import type {
 import type { RoleManagerRuntime } from '@/core/runtimeAdapter';
 
 import { ADMIN_UNREADABLE_MESSAGE } from '../constants/roles';
+import { getAccessModel } from '../utils/admin-role';
 import { invalidationMap, type MutationType } from './invalidationMap';
 import { queryKeys } from './queryKeys';
 import { useAccessControlService } from './useAccessControlService';
@@ -731,19 +734,24 @@ export interface AccessSnapshot {
     hasAccessControl: boolean;
     hasOwnable: boolean;
     hasEnumerableRoles?: boolean;
-    /** Present (true) only for a contract whose adapter reports a single admin (SF-2). */
-    hasSingleAdmin?: true;
+    /** As the adapter reported it; absent when the adapter does not state it. */
+    hasSingleAdmin?: boolean;
+    /** As the adapter reported it; absent when the adapter does not state it. */
+    hasOneStepAdminTransfer?: boolean;
+    /** The adapter's display text, as given; absent when the adapter sends none. */
+    labels?: AccessControlLabels;
   };
   roles: SnapshotRole[];
   ownership: {
     owner: string | null;
     pendingOwner?: string | null;
   };
-  /** Present only when capabilities.hasSingleAdmin. Mirrors `ownership` (SF-2 INV-30). */
-  admin?: {
-    admin: string | null;
-    adminAddressKind?: 'account' | 'contract';
-  };
+  /**
+   * The admin as the adapter returned it (ui-types `AccessSnapshot.admin`). Present when the
+   * adapter reports a single admin, and as `{ admin: null }` for a contract it names that has
+   * nothing to manage. Absent for every other contract (SF-2 INV-30).
+   */
+  admin?: AdminInfo;
   /** Embedded aliases for self-contained round-trip import/export. */
   aliases?: SnapshotAlias[];
 }
@@ -866,6 +874,18 @@ export function useExportSnapshot(
         ...(aliases?.length ? { aliases } : {}),
       };
 
+      // The single-admin capability fields are written exactly when the adapter states them,
+      // so a contract whose adapter does not gets the same file as before (SF-2 INV-13).
+      if (typeof capabilities.hasSingleAdmin === 'boolean') {
+        snapshot.capabilities.hasSingleAdmin = capabilities.hasSingleAdmin;
+      }
+      if (typeof capabilities.hasOneStepAdminTransfer === 'boolean') {
+        snapshot.capabilities.hasOneStepAdminTransfer = capabilities.hasOneStepAdminTransfer;
+      }
+      if (capabilities.labels) {
+        snapshot.capabilities.labels = capabilities.labels;
+      }
+
       // SF-2 INV-30: a single-admin contract's file carries the admin, or the export fails.
       // Decided by this export's own capabilities read; other contracts' files are unchanged.
       if (capabilities.hasSingleAdmin === true) {
@@ -876,11 +896,15 @@ export function useExportSnapshot(
         if (!adminInfo) {
           throw new Error(ADMIN_UNREADABLE_MESSAGE);
         }
-        snapshot.capabilities.hasSingleAdmin = true;
         snapshot.admin = {
           admin: adminInfo.admin ?? null,
+          ...(adminInfo.state ? { state: adminInfo.state } : {}),
           ...(adminInfo.adminAddressKind ? { adminAddressKind: adminInfo.adminAddressKind } : {}),
         };
+      } else if (capabilities.hasSingleAdmin === false && getAccessModel(capabilities) === 'none') {
+        // The adapter says there is no single admin and reports no other access model: the file
+        // states "no admin" instead of leaving the question open. Nothing is read (INV-10).
+        snapshot.admin = { admin: null };
       }
 
       const filename = generateFilename(contractAddress, customFilename);
