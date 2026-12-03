@@ -44,7 +44,8 @@ the server lives.
   `.pnpmfile.cjs` from rewriting `@openzeppelin/ui-*` to local tarballs.
 - Docker mode needs a running Docker daemon. It does not need `node_modules`: the image installs
   from the lockfile itself.
-- Outbound network: Sepolia public RPC and the access-control indexer. No API keys needed.
+- Outbound network: Sepolia public RPC and the access-control indexer; for the SAC journeys, Soroban
+  testnet RPC and `raw.githubusercontent.com` too. No API keys needed.
 - Playwright is **not** a repo dependency and must not become one. `verify.sh setup` copies
   `harness/package.json` and `harness/package-lock.json` (playwright 1.65.1, hash-pinned) into
   `~/.cache/verify-role-manager/harness` (override the root with `VERIFY_HOME`) and runs `npm ci`
@@ -109,17 +110,20 @@ $S/verify.sh drive <journey...> [-r RUN_ID] [--contract ac|ownable|ownable2step|
 
 Journeys (one per feature file in [features/](features/README.md), plus `smoke`):
 
-| Journey               | Feature file                                                    | Proves                                                                                                                                                                          |
-| --------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `smoke`               | (doctor)                                                        | shell renders: 5 nav buttons, network list loaded, Dashboard heading, no page errors                                                                                            |
-| `add-contract`        | [add-contract-dashboard.md](features/add-contract-dashboard.md) | add via empty state (toast) and via sidebar ("Contract Added" -> Done), Dashboard data (Contract Type, Roles 6, Authorized Accounts 6), reload persistence, selector lists both |
-| `authorized-accounts` | [authorized-accounts.md](features/authorized-accounts.md)       | 6 account rows, search to "No matching accounts found", clear back to 6                                                                                                         |
-| `roles`               | [roles.md](features/roles.md)                                   | 6 role cards with member counts, selecting a role                                                                                                                               |
-| `role-changes`        | [role-changes.md](features/role-changes.md)                     | indexer history rows, pagination, search to "No Role Changes Found", clear                                                                                                      |
-| `address-book`        | [address-book.md](features/address-book.md)                     | "Saved Addresses" empty state, "Add Alias" opens the form                                                                                                                       |
+| Journey               | Feature file                                                    | Proves                                                                                                                                                                                                                       |
+| --------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `smoke`               | (doctor)                                                        | shell renders: 5 nav buttons, network list loaded, Dashboard heading, no page errors                                                                                                                                         |
+| `add-contract`        | [add-contract-dashboard.md](features/add-contract-dashboard.md) | add via empty state (toast) and via sidebar ("Contract Added" -> Done), Dashboard data (Contract Type, Roles 6, Authorized Accounts 6), reload persistence, selector lists both                                              |
+| `authorized-accounts` | [authorized-accounts.md](features/authorized-accounts.md)       | 6 account rows, search to "No matching accounts found", clear back to 6                                                                                                                                                      |
+| `roles`               | [roles.md](features/roles.md)                                   | 6 role cards with member counts, selecting a role                                                                                                                                                                            |
+| `role-changes`        | [role-changes.md](features/role-changes.md)                     | indexer history rows, pagination, search to "No Role Changes Found", clear                                                                                                                                                   |
+| `address-book`        | [address-book.md](features/address-book.md)                     | "Saved Addresses" empty state, "Add Alias" opens the form                                                                                                                                                                    |
+| `sac-usdc`            | [sac.md](features/sac.md)                                       | Stellar Testnet USDC SAC: "Contract Added" with the adapter's type label and badge, Dashboard 1 / 1, one "Asset Admin" role and one account whose address equals the chain read, "History Not Available", reload persistence |
+| `sac-xlm`             | [sac.md](features/sac.md)                                       | native XLM SAC: "Contract Added" with the no-admin note, Dashboard 0 / 0, "No Admin" on Roles and Authorized Accounts, "History Not Available"                                                                               |
 
 `--contract` picks the mock: `ac` (default, the only one with asserted counts), `ownable`,
-`ownable2step` or `combined`. For a dependency or alert PR, run at least `add-contract` in the mode
+`ownable2step` or `combined`. The `sac-*` journeys ignore it: each drives its own Stellar Asset
+Contract on Stellar Testnet, and reads the expected admin from chain during the run. For a dependency or alert PR, run at least `add-contract` in the mode
 the change affects (`docker` for Dockerfile/base-image or runtime changes, `dev` for app
 dependencies), plus the feature files whose code paths the change touches.
 
@@ -226,6 +230,12 @@ profile is not yours.
   built with `--build-arg VITE_APP_CFG_FEATURE_FLAG_MAINNET_NETWORKS_DISABLED=true` (the hosted
   build) behaves like dev here.
 
+- **SAC journeys run on Stellar Testnet.** They warm up Soroban testnet RPC and
+  `raw.githubusercontent.com` instead of the Sepolia hosts, and the driver itself reads the expected
+  admin from Soroban RPC; if either cannot be reached the journey is BLOCKED (exit 3). On a revision
+  without SAC support they FAIL at "Contract Not Supported", the expected base result. More in
+  [features/sac.md](features/sac.md) (Gotchas), including why Docker mode waits for published
+  packages while the app uses local preview tarballs.
 - **Network menu names need `exact: true`.** "Sepolia testnet" is also a substring of "Arbitrum Sepolia
   testnet" and five more.
 - **Docker build context.** The Dockerfile copies only the root manifests and configs

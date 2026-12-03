@@ -15,6 +15,7 @@ named here exists in `../scripts/drive.mjs` under the same name.
   Data usually lands in ~15 s, and journeys wait up to 60 s.
 - Contract journeys first choose `Sepolia testnet` in the sidebar network selector. It starts on
   "Sepolia" in dev and on "Ethereum mainnet" in Docker, where the Dockerfile enables mainnet.
+  The SAC journeys choose `Stellar Testnet` instead (see [sac.md](./sac.md)).
 - Never drive an instance this run did not launch.
 
 ## Test contracts (Sepolia, team-owned mocks)
@@ -28,6 +29,17 @@ named here exists in `../scripts/drive.mjs` under the same name.
 
 Only `ac` has been driven end to end so far. The other mocks are wired (`--contract`) but their
 expected values are not asserted yet: a run with them proves the path loads, not specific counts.
+
+## Test contracts (Stellar Testnet, public Stellar Asset Contracts)
+
+| Journey    | Address                                                    | Access control                   | Notes                                              |
+| ---------- | ---------------------------------------------------------- | -------------------------------- | -------------------------------------------------- |
+| `sac-usdc` | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | single admin (issued asset)      | Circle testnet USDC; admin read from chain per run |
+| `sac-xlm`  | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | none (native asset has no admin) | native XLM                                         |
+
+Neither is team-owned: Circle can change the USDC admin at any time, so the journey compares the
+app with a chain read from the same run. SAC journeys need Soroban testnet RPC and
+`raw.githubusercontent.com` (where the adapter fetches the SAC spec).
 
 ## Driving conventions
 
@@ -74,3 +86,6 @@ When the UI changes, update the feature file and its journey in `drive.mjs` toge
   (`role-changes`).
 - [Address Book](./address-book.md) covers the saved-addresses view and the Add Alias entry point
   (`address-book`).
+- [Stellar Asset Contracts](./sac.md) covers adding a SAC on Stellar Testnet, its admin on the
+  Dashboard, Roles and Authorized Accounts, the no-admin state for native XLM, and the
+  history-not-available state (`sac-usdc`, `sac-xlm`).
