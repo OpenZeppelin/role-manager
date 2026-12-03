@@ -745,23 +745,36 @@ describe('INV-22: no dialog for contradictory or absent transfer capabilities', 
     expect(transferDialog()).toBeNull();
   });
 
-  // DEFECT (INV-22, "the two-step dialog is never shown for a contract whose mode is one-step
-  // or conflict"): pages/Roles.tsx maps mode 'conflict' to transferMode="two-step" while it
-  // closes the dialog, and the dialog's content stays mounted for its closing render (and, in a
-  // browser, for the exit animation). So the two-step form is rendered once for a contract that
-  // reports both flags. It cannot be reached to submit in a test, and it is gone after the
-  // close. Reported to Code Draft; flip to `it` once the page keeps the one-step content (or
-  // none) while closing.
-  it.fails(
-    'INV-22: the two-step form is never rendered when the capabilities become contradictory',
-    async () => {
-      const { report } = await openThenContradict();
-      const before = h.blockTimeReads;
-      await report(CONFLICT);
-      await waitFor(() => expect(transferDialog()).toBeNull());
-      expect(h.blockTimeReads).toBe(before);
-    }
-  );
+  // The dialog's content stays mounted for its closing render (and, in a browser, for the exit
+  // animation). The block-time read belongs to the two-step form only, so it counts its renders.
+  it('INV-22: the two-step form is never rendered when the capabilities become contradictory', async () => {
+    const { report } = await openThenContradict();
+    const before = h.blockTimeReads;
+    await report(CONFLICT);
+    await waitFor(() => expect(transferDialog()).toBeNull());
+    expect(h.blockTimeReads).toBe(before);
+  });
+
+  it('INV-22: the dialog does not reopen by itself when the capabilities become one-step again, and a new visit starts empty', async () => {
+    const { page, report } = await openThenContradict();
+    const before = h.blockTimeReads;
+    await report(CONFLICT);
+    await waitFor(() => expect(transferDialog()).toBeNull());
+
+    await report(ISSUED_ASSET_CAPABILITIES);
+    await waitFor(() => expect(rowButton()).toBeEnabled());
+    expect(transferDialog()).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(page.mock.transferAdminRole).not.toHaveBeenCalled();
+
+    // Only the user's click opens it again, with nothing left from the visit that was cut off
+    const dialog = await openDialog();
+    expect(addressField(dialog).value).toBe('');
+    expect(tickBox(dialog)).not.toBeChecked();
+    expect(within(dialog).getByText(IMMEDIATE_ADMIN_TRANSFER_WARNING_TITLE)).toBeInTheDocument();
+    expect(h.blockTimeReads).toBe(before);
+    expect(page.mock.transferAdminRole).not.toHaveBeenCalled();
+  });
 });
 
 // =============================================================================

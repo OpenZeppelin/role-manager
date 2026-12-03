@@ -151,8 +151,27 @@ export function Roles() {
   // Spec 016 (T027): Transfer Admin dialog state
   const [isTransferAdminDialogOpen, setIsTransferAdminDialogOpen] = useState(false);
   // SF-3 INV-22: the dialog has a flow to run for these two modes only
-  const canRunAdminTransfer =
-    adminTransfer.mode === 'two-step' || adminTransfer.mode === 'one-step';
+  const runnableAdminTransferMode =
+    adminTransfer.mode === 'two-step' || adminTransfer.mode === 'one-step'
+      ? adminTransfer.mode
+      : null;
+  const canRunAdminTransfer = runnableAdminTransferMode !== null;
+  // SF-3 INV-22: the dialog's content stays mounted for its closing render and exit animation.
+  // When the mode stops being runnable there is no form to show, so the dialog keeps the last
+  // runnable one while it closes. Mapping 'conflict' to two-step would show the two-step form
+  // for a contract whose transfer is immediate.
+  const [transferAdminDialogMode, setTransferAdminDialogMode] = useState<'two-step' | 'one-step'>(
+    'two-step'
+  );
+  // Both updates run during render, so no commit ever carries the stale values.
+  if (runnableAdminTransferMode !== null && runnableAdminTransferMode !== transferAdminDialogMode) {
+    setTransferAdminDialogMode(runnableAdminTransferMode);
+  }
+  // Losing the mode ends the visit: clear the open flag, or the dialog would reopen by itself
+  // once the capabilities became runnable again.
+  if (!canRunAdminTransfer && isTransferAdminDialogOpen) {
+    setIsTransferAdminDialogOpen(false);
+  }
 
   // Spec 016 (T037): Accept Admin Transfer dialog state
   const [isAcceptAdminTransferDialogOpen, setIsAcceptAdminTransferDialogOpen] = useState(false);
@@ -592,7 +611,7 @@ export function Roles() {
             onOpenChange={setIsTransferAdminDialogOpen}
             currentAdmin={currentAdmin}
             hasPendingAdminTransfer={hasPendingAdminTransferFlag}
-            transferMode={adminTransfer.mode === 'one-step' ? 'one-step' : 'two-step'}
+            transferMode={runnableAdminTransferMode ?? transferAdminDialogMode}
             transferAction={adminTransfer.action}
             adminName={resolveAdminRoleText(capabilities).name}
           />
