@@ -67,8 +67,10 @@ export VERIFY_RUN=<run-id printed by launch>
   port cannot drift. It serves the working tree as it is, uncommitted edits included.
 - **docker** runs `docker build -t role-manager-verify:<run-id> .` (several minutes; log in
   `evidence/docker-build.log`), then `docker run -d --name <run-id> -p 127.0.0.1:N:3000`. The
-  container runs `serve -s dist -l 3000`, the production runtime. Pass `--image REF` to run an image
-  you already built. Cleanup never removes an image it did not build.
+  container runs `serve dist -l 3000 --config /opt/serve/serve.json`, the production runtime
+  (config in `docker/serve/serve.json`): app routes such as `/roles` fall back to `index.html`, a
+  missing file (e.g. `/assets/x.js`) returns 404. Pass `--image REF` to run an image you already
+  built. Cleanup never removes an image it did not build.
 - Launch returns once HTTP answers. That only means a process is up: run **doctor** before driving.
   Usable means the browser smoke in doctor passed (nav rendered, network list loaded, no page
   errors). The first page load in dev mode triggers Vite's dependency optimisation and can take
