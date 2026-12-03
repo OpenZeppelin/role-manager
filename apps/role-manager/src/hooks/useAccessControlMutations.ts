@@ -125,7 +125,8 @@ export interface AcceptOwnershipArgs {
 
 export interface TransferAdminRoleArgs {
   newAdmin: string;
-  expirationBlock: number;
+  /** Omitted for a one-step transfer (SF-3 INV-19). Two-step callers pass a number. */
+  expirationBlock?: number;
   executionConfig: ExecutionConfig;
   runtimeApiKey?: string;
 }

@@ -62,6 +62,7 @@ import {
 import { useRenounceDialog, type RenounceType } from '../hooks/useRenounceDialog';
 import { useSelectedContract } from '../hooks/useSelectedContract';
 import type { AdminDelayInfo } from '../types/admin';
+import { resolveAdminRoleText } from '../utils/admin-role';
 import { createGetAccountUrl } from '../utils/explorer-urls';
 
 export function Roles() {
@@ -99,6 +100,7 @@ export function Roles() {
     // Feature 016: Admin-related data
     adminInfo,
     pendingAdminTransfer,
+    adminTransfer, // SF-3: transfer mode and action state, derived once
     adminState,
   } = useRolesPageData();
 
@@ -140,6 +142,9 @@ export function Roles() {
 
   // Spec 016 (T027): Transfer Admin dialog state
   const [isTransferAdminDialogOpen, setIsTransferAdminDialogOpen] = useState(false);
+  // SF-3 INV-22: the dialog has a flow to run for these two modes only
+  const canRunAdminTransfer =
+    adminTransfer.mode === 'two-step' || adminTransfer.mode === 'one-step';
 
   // Spec 016 (T037): Accept Admin Transfer dialog state
   const [isAcceptAdminTransferDialogOpen, setIsAcceptAdminTransferDialogOpen] = useState(false);
@@ -460,9 +465,10 @@ export function Roles() {
                 ownershipExpirationMetadata={ownershipExpirationMetadata}
                 adminExpirationMetadata={adminExpirationMetadata}
                 // Feature 016: Admin-related props
-                // SF-2 INV-20, INV-21 (D7): the two-step dialog only for two-step admins. A single
-                // admin gets no transfer in SF-2; SF-3 replaces this condition with its own rule.
-                onTransferAdmin={capabilities?.hasTwoStepAdmin ? handleTransferAdmin : undefined}
+                // SF-3 INV-22 (revises SF-2 INV-20, INV-21): the handler exists only for a mode
+                // the dialog can run. Whether the row offers it is adminTransfer.action.
+                onTransferAdmin={canRunAdminTransfer ? handleTransferAdmin : undefined}
+                adminTransfer={adminTransfer}
                 pendingAdminTransfer={pendingAdminTransfer}
                 adminState={adminState}
                 pendingAdminRecipientUrl={
@@ -566,10 +572,15 @@ export function Roles() {
         const hasPendingAdminTransferFlag = !!(pendingAdminTransfer && adminState === 'pending');
         return (
           <TransferAdminDialog
-            open={isTransferAdminDialogOpen}
+            // SF-3 INV-22: never open for contradictory or absent transfer capabilities, so the
+            // two-step dialog cannot front a transfer the contract would run at once
+            open={isTransferAdminDialogOpen && canRunAdminTransfer}
             onOpenChange={setIsTransferAdminDialogOpen}
             currentAdmin={currentAdmin}
             hasPendingAdminTransfer={hasPendingAdminTransferFlag}
+            transferMode={adminTransfer.mode === 'one-step' ? 'one-step' : 'two-step'}
+            transferAction={adminTransfer.action}
+            adminName={resolveAdminRoleText(capabilities).name}
           />
         );
       })()}

@@ -45,6 +45,12 @@ import {
   hasAdminRole,
   type AccessModel,
 } from '../utils/admin-role';
+import {
+  getAdminTransferAction,
+  getAdminTransferMode,
+  NO_ADMIN_TRANSFER,
+  type AdminTransferView,
+} from '../utils/admin-transfer';
 import { getRoleName, isRoleDisplayHash } from '../utils/role-name';
 import { useBlockPollInterval } from './useBlockPollInterval';
 import { useContractCapabilities } from './useContractCapabilities';
@@ -163,6 +169,12 @@ export interface UseRolesPageDataReturn {
    * Feature 016: Function to manually refetch admin info
    */
   refetchAdminInfo: () => Promise<void>;
+
+  /**
+   * SF-3: transfer mode and the Transfer Admin action state for the admin role. The only
+   * derivation of both; the row, the role panel and the dialog receive it by props (INV-8).
+   */
+  adminTransfer: AdminTransferView;
 }
 
 // =============================================================================
@@ -298,12 +310,12 @@ export function useRolesPageData(): UseRolesPageDataReturn {
     'ownership',
     { enabled: hasOwnableCapability }
   );
-  const { metadata: adminExpirationMetadata } = useExpirationMetadata(
-    runtime,
-    contractAddress,
-    'admin',
-    { enabled: hasTwoStepAdmin }
-  );
+  // SF-3 INV-24, INV-30: a one-step admin also needs the mode, to rule out a contradiction
+  const adminTransferMode = getAdminTransferMode(capabilities);
+  const { metadata: adminExpirationMetadata, isLoading: isAdminExpirationLoading } =
+    useExpirationMetadata(runtime, contractAddress, 'admin', {
+      enabled: hasTwoStepAdmin || adminTransferMode === 'one-step',
+    });
 
   // =============================================================================
   // Computed Values
@@ -411,6 +423,35 @@ export function useRolesPageData(): UseRolesPageDataReturn {
 
   // Get connected wallet address from wallet state (spec 013)
   const { address: connectedAddress } = useDerivedAccountStatus();
+
+  // SF-3 INV-8: the one derivation of the Transfer Admin action, from the same admin read the
+  // page renders. Without an admin role there is no row to put the action on, so the admin
+  // address is withheld even if the shared query cache holds one (A6).
+  const adminRoleExists = hasAdminRole(capabilities);
+  const transferAdminAddress = adminRoleExists ? (adminInfo?.admin ?? null) : null;
+  const transferAdminAddressKind = adminRoleExists ? adminInfo?.adminAddressKind : undefined;
+  const adminExpirationMode = adminExpirationMetadata?.mode;
+  const adminTransfer = useMemo(
+    (): AdminTransferView => ({
+      mode: adminTransferMode,
+      action: getAdminTransferAction({
+        mode: adminTransferMode,
+        adminAddress: transferAdminAddress,
+        adminAddressKind: transferAdminAddressKind,
+        connectedAddress,
+        expirationMode: adminExpirationMode,
+        isExpirationLoading: isAdminExpirationLoading,
+      }),
+    }),
+    [
+      adminTransferMode,
+      transferAdminAddress,
+      transferAdminAddressKind,
+      connectedAddress,
+      adminExpirationMode,
+      isAdminExpirationLoading,
+    ]
+  );
 
   // Compute connected role IDs
   const connectedRoleIds = useMemo((): string[] => {
@@ -572,6 +613,7 @@ export function useRolesPageData(): UseRolesPageDataReturn {
       pendingAdminTransfer: null,
       adminState: null,
       refetchAdminInfo: async () => {},
+      adminTransfer: NO_ADMIN_TRANSFER,
     };
   }
 
@@ -617,5 +659,6 @@ export function useRolesPageData(): UseRolesPageDataReturn {
     pendingAdminTransfer,
     adminState,
     refetchAdminInfo: refetchAdminInfoCallback,
+    adminTransfer,
   };
 }

@@ -16,6 +16,7 @@ import { Badge, Button } from '@openzeppelin/ui-components';
 import { cn } from '@openzeppelin/ui-utils';
 
 import { useSelectedContract } from '../../hooks/useSelectedContract';
+import type { AdminTransferAction } from '../../utils/admin-transfer';
 import { formatDateTime } from '../../utils/date';
 import { ResolvedAddressDisplay } from '../Shared/ResolvedAddressDisplay';
 import { TransferRoleButton } from '../Shared/TransferRoleButton';
@@ -42,6 +43,12 @@ export interface AccountRowProps {
   onTransferOwnership?: () => void;
   /** Feature 016 (T026): Transfer admin handler (admin role only) */
   onTransferAdmin?: () => void;
+  /**
+   * SF-3: the page's Transfer Admin action state. Omitted or 'legacy': the button renders only
+   * for the connected current admin. 'hidden': no button. 'enabled' / 'disabled': the button
+   * renders for every viewer in that state.
+   */
+  adminTransferAction?: AdminTransferAction;
   /** Feature 017 (T052): Whether contract supports renouncing ownership */
   hasRenounceOwnership?: boolean;
   /** Feature 017 (T052): Renounce ownership handler (owner role only) */
@@ -71,6 +78,7 @@ export function AccountRow({
   onRevoke,
   onTransferOwnership,
   onTransferAdmin,
+  adminTransferAction,
   hasRenounceOwnership = false,
   onRenounceOwnership,
   hasRenounceRole = false,
@@ -117,12 +125,11 @@ export function AccountRow({
             )}
           </>
         ) : isAdminRole ? (
-          <>
-            {/* Feature 016 (T026): Transfer Admin button only visible when connected wallet is current admin */}
-            {isCurrentUser && onTransferAdmin && (
-              <TransferRoleButton roleType="admin" onClick={onTransferAdmin} />
-            )}
-          </>
+          <AdminTransferControl
+            action={adminTransferAction}
+            isCurrentUser={isCurrentUser}
+            onTransferAdmin={onTransferAdmin}
+          />
         ) : (
           <>
             {/* Enumerable roles: Show assignment date and Revoke button */}
@@ -159,4 +166,46 @@ export function AccountRow({
       </div>
     </div>
   );
+}
+
+/** A disabled button never fires; it still needs a handler to render. */
+function noop(): void {}
+
+/**
+ * The Transfer Admin control of an admin role's member row, exactly as the action rule says
+ * (SF-3 INV-3). At most one control is rendered.
+ */
+function AdminTransferControl({
+  action = { kind: 'legacy' },
+  isCurrentUser,
+  onTransferAdmin,
+}: {
+  action?: AdminTransferAction;
+  isCurrentUser: boolean;
+  onTransferAdmin?: () => void;
+}) {
+  switch (action.kind) {
+    case 'hidden':
+      return null;
+    case 'legacy':
+      // Feature 016 (T026): Transfer Admin button only visible when connected wallet is current admin
+      return isCurrentUser && onTransferAdmin ? (
+        <TransferRoleButton roleType="admin" onClick={onTransferAdmin} />
+      ) : null;
+    case 'enabled':
+      return onTransferAdmin ? (
+        <TransferRoleButton roleType="admin" roleLabel="Admin" onClick={onTransferAdmin} />
+      ) : null;
+    case 'disabled':
+      // Rendered with or without a handler, so the reason is always visible
+      return (
+        <TransferRoleButton
+          roleType="admin"
+          roleLabel="Admin"
+          onClick={noop}
+          disabled
+          disabledReason={action.message}
+        />
+      );
+  }
 }

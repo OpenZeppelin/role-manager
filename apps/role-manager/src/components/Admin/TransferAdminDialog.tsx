@@ -23,12 +23,21 @@
  * - Auto-close after 1.5s success display
  *
  * Follows the TransferOwnershipDialog pattern from spec 015.
+ *
+ * Updated by SF-3 (one-step admin transfer): with `transferMode="one-step"` the dialog says the
+ * transfer is immediate and cannot be undone, asks for no expiration, requires an
+ * acknowledgment of the exact address, and reports success only once the contract shows the
+ * new admin. Two-step mode renders and behaves as before.
  */
 
+import { AlertCircle } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   Button,
   Dialog,
   DialogContent,
@@ -43,11 +52,33 @@ import { cn } from '@openzeppelin/ui-utils';
 
 import { getEcosystemMetadata } from '@/core/ecosystems/ecosystemManager';
 
+import {
+  ADMIN_ROLE_NAME,
+  ADMIN_SELF_TRANSFER_ERROR,
+  ADMIN_TRANSFER_CANCELLED_MESSAGE,
+  ADMIN_TRANSFER_CONFIRMING_DESCRIPTION,
+  ADMIN_TRANSFER_CONFIRMING_TITLE,
+  ADMIN_TRANSFER_PENDING_DESCRIPTION,
+  ADMIN_TRANSFER_PENDING_TITLE,
+  ADMIN_TRANSFER_SUCCESS_TITLE,
+  ADMIN_TRANSFER_TRANSACTION_LABEL,
+  ADMIN_TRANSFER_UNCONFIRMED_MESSAGE,
+  ADMIN_TRANSFER_UNCONFIRMED_TITLE,
+  adminTransferSuccessDescription,
+  IMMEDIATE_ADMIN_TRANSFER_ACTION_LABEL,
+  IMMEDIATE_ADMIN_TRANSFER_DESCRIPTION,
+  IMMEDIATE_ADMIN_TRANSFER_TITLE,
+  IMMEDIATE_ADMIN_TRANSFER_WARNING_TITLE,
+  IMMEDIATE_TRANSFER_ACKNOWLEDGMENT_LABEL,
+  IMMEDIATE_TRANSFER_ADDRESS_LABEL,
+  immediateAdminTransferWarning,
+} from '../../constants';
 import { useBlockTime } from '../../context/useBlockTime';
 import { useAdminTransferDialog } from '../../hooks/useAdminTransferDialog';
 import type { TransferAdminFormData } from '../../hooks/useAdminTransferDialog';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useSelectedContract } from '../../hooks/useSelectedContract';
+import { isSameAddress, type AdminTransferAction } from '../../utils/admin-transfer';
 import { calculateBlockExpiration, formatTimeEstimateDisplay } from '../../utils/block-time';
 import {
   getContractManagedDescription,
@@ -56,6 +87,7 @@ import {
   getExpirationPlaceholder,
   isContractManagedExpiration,
 } from '../../utils/expiration';
+import { createGetTransactionUrl } from '../../utils/explorer-urls';
 import {
   AddressFieldWithResolvedPreview,
   ConfirmCloseDialog,
@@ -63,8 +95,15 @@ import {
   DialogErrorState,
   DialogPendingState,
   DialogSuccessState,
+  ImmediateTransferAcknowledgment,
   WalletDisconnectedAlert,
 } from '../Shared';
+
+const EMPTY_FORM: TransferAdminFormData = {
+  newAdminAddress: '',
+  expirationBlock: '',
+  acknowledgedAddress: '',
+};
 
 // =============================================================================
 // Types
@@ -87,6 +126,12 @@ export interface TransferAdminDialogProps {
   hasPendingAdminTransfer?: boolean;
   /** Callback when transaction succeeds (for parent to refresh data) */
   onSuccess?: () => void;
+  /** SF-3: default 'two-step'. */
+  transferMode?: 'two-step' | 'one-step';
+  /** SF-3, one-step mode: the page's action state. Nothing is sent unless it is 'enabled'. */
+  transferAction?: AdminTransferAction;
+  /** SF-3, one-step mode: the admin role's display name for the warning and success sentences. */
+  adminName?: string;
 }
 
 // =============================================================================
@@ -113,7 +158,12 @@ export function TransferAdminDialog({
   currentAdmin,
   hasPendingAdminTransfer = false,
   onSuccess,
+  transferMode = 'two-step',
+  transferAction,
+  adminName = ADMIN_ROLE_NAME,
 }: TransferAdminDialogProps) {
+  const isOneStep = transferMode === 'one-step';
+
   // Track confirmation dialog state
   const [showConfirmClose, setShowConfirmClose] = useState(false);
 
@@ -130,10 +180,16 @@ export function TransferAdminDialog({
     submit,
     retry,
     reset,
+    errorKind,
+    submittedAdmin,
+    transactionId,
+    backToForm,
   } = useAdminTransferDialog({
     currentAdmin,
     onClose: () => onOpenChange(false),
     onSuccess,
+    transferMode,
+    transferAction,
   });
 
   // Get adapter for address validation
@@ -141,21 +197,19 @@ export function TransferAdminDialog({
 
   // React Hook Form setup
   const form = useForm<TransferAdminFormData>({
-    defaultValues: {
-      newAdminAddress: '',
-      expirationBlock: '',
-    },
+    defaultValues: EMPTY_FORM,
     mode: 'onChange',
   });
 
   const formReset = form.reset;
+  const formSetValue = form.setValue;
 
   // Reset state when dialog opens
   const wasOpenRef = useRef(open);
   useEffect(() => {
     if (open && !wasOpenRef.current) {
       reset();
-      formReset({ newAdminAddress: '', expirationBlock: '' });
+      formReset(EMPTY_FORM);
     }
     wasOpenRef.current = open;
   }, [open, reset, formReset]);
@@ -200,6 +254,13 @@ export function TransferAdminDialog({
     retry();
   }, [retry]);
 
+  // SF-3 INV-20: one-step Back and Try Again return to the form with the address kept and the
+  // tick cleared, so the next transaction needs a new acknowledgment and a new click
+  const handleBackToOneStepForm = useCallback(() => {
+    formSetValue('acknowledgedAddress', '');
+    backToForm();
+  }, [formSetValue, backToForm]);
+
   // Handle form submission
   const handleSubmit = useCallback(
     async (data: TransferAdminFormData) => {
@@ -209,10 +270,110 @@ export function TransferAdminDialog({
   );
 
   // Dialog title and description — adapt to expiration mode
-  const dialogTitle = 'Initiate Admin Transfer';
-  const dialogDescription = requiresExpiration
-    ? 'Initiate a two-step admin role transfer. The new admin must accept before the expiration.'
-    : 'Initiate an admin role transfer. The new admin must accept the transfer to complete it.';
+  const dialogTitle = isOneStep ? IMMEDIATE_ADMIN_TRANSFER_TITLE : 'Initiate Admin Transfer';
+  const dialogDescription = isOneStep
+    ? IMMEDIATE_ADMIN_TRANSFER_DESCRIPTION
+    : requiresExpiration
+      ? 'Initiate a two-step admin role transfer. The new admin must accept before the expiration.'
+      : 'Initiate an admin role transfer. The new admin must accept the transfer to complete it.';
+
+  // =============================================================================
+  // One-Step Content (SF-3)
+  // One screen per step, chosen by step and errorKind only. After a submission no screen
+  // depends on transferAction, and every address shown is the one that was sent (INV-5).
+  // =============================================================================
+
+  const renderOneStepContent = () => {
+    switch (step) {
+      case 'pending':
+        return (
+          <DialogPendingState
+            title={ADMIN_TRANSFER_PENDING_TITLE}
+            description={ADMIN_TRANSFER_PENDING_DESCRIPTION}
+            txStatus={txStatus}
+          />
+        );
+
+      case 'confirming':
+        return (
+          <div>
+            <DialogPendingState
+              title={ADMIN_TRANSFER_CONFIRMING_TITLE}
+              description={ADMIN_TRANSFER_CONFIRMING_DESCRIPTION}
+            />
+            <FullAddress address={submittedAdmin} />
+          </div>
+        );
+
+      case 'success':
+        return (
+          <div className="flex flex-col gap-4">
+            <DialogSuccessState
+              title={ADMIN_TRANSFER_SUCCESS_TITLE}
+              description={adminTransferSuccessDescription(adminName)}
+              className="pb-0"
+            />
+            <FullAddress address={submittedAdmin} />
+            {/* INV-23: stays until the user closes it; no timer */}
+            <div className="flex justify-end">
+              <Button onClick={() => handleClose(false)}>Done</Button>
+            </div>
+          </div>
+        );
+
+      case 'error':
+        if (errorKind === 'unconfirmed') {
+          return (
+            <UnconfirmedTransferState
+              transactionId={transactionId}
+              transactionUrl={
+                transactionId ? createGetTransactionUrl(runtime)(transactionId) : null
+              }
+              onClose={() => handleClose(false)}
+            />
+          );
+        }
+        return (
+          <DialogErrorState
+            title={isNetworkError ? 'Network Error' : 'Transfer Failed'}
+            message={
+              isNetworkError
+                ? 'Unable to connect to the network. Please check your connection and try again.'
+                : errorMessage || 'An error occurred while processing the transaction.'
+            }
+            canRetry={true}
+            onRetry={handleBackToOneStepForm}
+            onCancel={handleCancel}
+          />
+        );
+
+      case 'cancelled':
+        return (
+          <DialogCancelledState
+            message={ADMIN_TRANSFER_CANCELLED_MESSAGE}
+            onBack={handleBackToOneStepForm}
+            onClose={() => handleClose(false)}
+          />
+        );
+
+      case 'form':
+      default:
+        return (
+          <ImmediateTransferFormContent
+            key={runtime ? 'with-runtime' : 'no-runtime'}
+            form={form}
+            runtime={runtime}
+            isRuntimeLoading={isRuntimeLoading}
+            isWalletConnected={isWalletConnected}
+            currentAdmin={currentAdmin}
+            transferAction={transferAction}
+            adminName={adminName}
+            onCancel={handleCancel}
+            onSubmit={handleSubmit}
+          />
+        );
+    }
+  };
 
   // =============================================================================
   // Render Content Based on Step
@@ -305,7 +466,7 @@ export function TransferAdminDialog({
             <DialogDescription>{dialogDescription}</DialogDescription>
           </DialogHeader>
 
-          {renderContent()}
+          {isOneStep ? renderOneStepContent() : renderContent()}
         </DialogContent>
       </Dialog>
 
@@ -506,6 +667,193 @@ function TransferAdminFormContent({
         </Button>
         <Button type="submit" disabled={!canSubmit} aria-label="Transfer admin role to new address">
           {isRuntimeLoading ? 'Loading...' : 'Transfer Admin'}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+// =============================================================================
+// One-Step Pieces (Internal, SF-3)
+// =============================================================================
+
+/** An address the user must be able to verify: in full, wrapped, never shortened (INV-2, INV-5). */
+function FullAddress({ address }: { address: string | null }) {
+  if (!address) return null;
+  return <p className="px-2 text-center font-mono text-sm break-all">{address}</p>;
+}
+
+/**
+ * The transaction was submitted but the contract's admin was not seen to change. Says neither
+ * that the transfer failed nor that it succeeded, and offers no retry (INV-5, INV-20).
+ */
+function UnconfirmedTransferState({
+  transactionId,
+  transactionUrl,
+  onClose,
+}: {
+  transactionId: string | null;
+  transactionUrl: string | null;
+  onClose: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-4 py-4">
+      <Alert>
+        <AlertCircle className="h-4 w-4" />
+        <AlertTitle>{ADMIN_TRANSFER_UNCONFIRMED_TITLE}</AlertTitle>
+        <AlertDescription>{ADMIN_TRANSFER_UNCONFIRMED_MESSAGE}</AlertDescription>
+      </Alert>
+
+      {transactionId && (
+        <div className="rounded-lg border p-3">
+          <p className="text-xs text-muted-foreground">{ADMIN_TRANSFER_TRANSACTION_LABEL}</p>
+          {transactionUrl ? (
+            <a
+              href={transactionUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 block font-mono text-sm break-all text-blue-600 underline"
+            >
+              {transactionId}
+            </a>
+          ) : (
+            <p className="mt-1 font-mono text-sm break-all">{transactionId}</p>
+          )}
+        </div>
+      )}
+
+      <div className="flex justify-end">
+        <Button variant="ghost" onClick={onClose} aria-label="Close dialog">
+          Close
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+interface ImmediateTransferFormContentProps {
+  form: ReturnType<typeof useForm<TransferAdminFormData>>;
+  runtime: ReturnType<typeof useSelectedContract>['runtime'];
+  isRuntimeLoading: boolean;
+  isWalletConnected: boolean;
+  currentAdmin: string;
+  /** The page's action state; the form can submit only while it is 'enabled'. */
+  transferAction: AdminTransferAction | undefined;
+  adminName: string;
+  onCancel: () => void;
+  onSubmit: (data: TransferAdminFormData) => Promise<void>;
+}
+
+/**
+ * The one-step form: address, warning, repeated address and required tick. No expiration, no
+ * accept wording, no pending-transfer note (INV-1).
+ */
+function ImmediateTransferFormContent({
+  form,
+  runtime,
+  isRuntimeLoading,
+  isWalletConnected,
+  currentAdmin,
+  transferAction,
+  adminName,
+  onCancel,
+  onSubmit,
+}: ImmediateTransferFormContentProps) {
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { isValid, isSubmitting, errors },
+  } = form;
+
+  const address = watch('newAdminAddress');
+  const acknowledgedAddress = watch('acknowledgedAddress');
+
+  const { selectedNetwork } = useSelectedContract();
+
+  const isSelfTransfer = isSameAddress(address, currentAdmin);
+  // INV-2: the address to acknowledge is the field's own value, and only while it is valid and
+  // not the current admin. Derived in render, never stored.
+  const reviewAddress =
+    address && address.trim().length > 0 && !errors.newAdminAddress && !isSelfTransfer
+      ? address
+      : null;
+  // INV-9: the tick is derived. It is on only while the acknowledged string is exactly the
+  // address in the field, so editing the address clears it with no extra code.
+  const acknowledged = reviewAddress !== null && acknowledgedAddress === reviewAddress;
+
+  // First lock (INV-17, INV-18). The hook's submission guard is the second, independent one.
+  const canSubmit =
+    isValid &&
+    !isSubmitting &&
+    !isRuntimeLoading &&
+    runtime !== null &&
+    isWalletConnected &&
+    transferAction?.kind === 'enabled' &&
+    acknowledged;
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-4">
+      {/* Wallet Disconnection Alert */}
+      {!isWalletConnected && <WalletDisconnectedAlert />}
+
+      {/* The wallet or the admin changed while the form was open */}
+      {transferAction?.kind === 'disabled' && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{transferAction.message}</AlertDescription>
+        </Alert>
+      )}
+
+      {/* New Admin Address Field */}
+      <AddressFieldWithResolvedPreview
+        id="transfer-admin-address"
+        name="newAdminAddress"
+        label="New Admin Address"
+        placeholder={
+          runtime
+            ? (getEcosystemMetadata(runtime.networkConfig.ecosystem)?.addressExample ?? '0x...')
+            : '0x...'
+        }
+        helperText="The address that will become the new admin of this contract."
+        control={control}
+        addressing={runtime?.addressing ?? undefined}
+        validation={{ required: true }}
+        previewAddress={address}
+        previewNetwork={selectedNetwork ?? undefined}
+      />
+
+      {isSelfTransfer && (
+        <div className="text-sm text-destructive" role="alert">
+          {ADMIN_SELF_TRANSFER_ERROR}
+        </div>
+      )}
+
+      <ImmediateTransferAcknowledgment
+        title={IMMEDIATE_ADMIN_TRANSFER_WARNING_TITLE}
+        description={immediateAdminTransferWarning(adminName)}
+        addressLabel={IMMEDIATE_TRANSFER_ADDRESS_LABEL}
+        address={reviewAddress}
+        acknowledgmentLabel={IMMEDIATE_TRANSFER_ACKNOWLEDGMENT_LABEL}
+        acknowledged={acknowledged}
+        onAcknowledgedChange={(on) =>
+          setValue('acknowledgedAddress', on && reviewAddress !== null ? reviewAddress : '')
+        }
+      />
+
+      {/* Action Buttons */}
+      <DialogFooter className="gap-2 sm:gap-0 pt-2">
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onCancel}
+          aria-label="Cancel and close dialog"
+        >
+          Cancel
+        </Button>
+        <Button type="submit" variant="destructive" disabled={!canSubmit}>
+          {IMMEDIATE_ADMIN_TRANSFER_ACTION_LABEL}
         </Button>
       </DialogFooter>
     </form>

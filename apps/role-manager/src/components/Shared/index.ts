@@ -98,3 +98,7 @@ export type { TypeToConfirmDialogProps } from './TypeToConfirmDialog';
 
 // Filter Dropdown Component Types
 export type { RoleFilterItemProps } from './RoleFilterItem';
+
+// Immediate (one-step) transfer warning and acknowledgment (SF-3)
+export { ImmediateTransferAcknowledgment } from './ImmediateTransferAcknowledgment';
+export type { ImmediateTransferAcknowledgmentProps } from './ImmediateTransferAcknowledgment';
