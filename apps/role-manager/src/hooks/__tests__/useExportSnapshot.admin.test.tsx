@@ -77,14 +77,18 @@ async function downloadedFile(): Promise<{ text: string; json: AccessSnapshot }>
 }
 
 describe('INV-30: a single-admin contract’s file carries the admin (scenario #6)', () => {
-  it('admin and kind as the adapter returned them, and hasSingleAdmin: true', async () => {
+  it('admin, state and kind as the adapter returned them, and hasSingleAdmin: true', async () => {
     const { mock, onSuccess } = await exportWith({
       capabilities: ISSUED_ASSET_CAPABILITIES,
       adminInfo: { admin: CONTRACT_ADMIN, state: 'active', adminAddressKind: 'contract' },
     });
     const { json } = await downloadedFile();
 
-    expect(json.admin).toEqual({ admin: CONTRACT_ADMIN, adminAddressKind: 'contract' });
+    expect(json.admin).toEqual({
+      admin: CONTRACT_ADMIN,
+      state: 'active',
+      adminAddressKind: 'contract',
+    });
     expect(json.capabilities.hasSingleAdmin).toBe(true);
     expect(json.roles).toEqual([]);
     expect(mock.getAdminInfo).toHaveBeenCalledTimes(1);
@@ -108,11 +112,10 @@ describe('INV-30: a single-admin contract’s file carries the admin (scenario #
     expect(json.admin).toEqual({ admin: null });
   });
 
-  it('adapter labels are not written to the file (INV-18)', async () => {
+  it('adapter labels are written to the file as given (INV-18, revised by the review)', async () => {
     await exportWith({ capabilities: ISSUED_ASSET_CAPABILITIES });
-    const { text } = await downloadedFile();
-    expect(text).not.toContain('Asset Admin');
-    expect(text).not.toContain('labels');
+    const { json } = await downloadedFile();
+    expect(json.capabilities.labels).toEqual(ISSUED_ASSET_CAPABILITIES.labels);
   });
 });
 
@@ -184,12 +187,12 @@ describe('INV-13, INV-30: other contracts’ files are unchanged', () => {
     expect(mock.getAdminInfo).not.toHaveBeenCalled();
   });
 
-  it('a named no-admin contract exports empty roles and no admin block', async () => {
+  it('a named no-admin contract exports empty roles and admin: null (revised by the review)', async () => {
     const { mock, onSuccess } = await exportWith({ capabilities: NAMED_NO_ADMIN_CAPABILITIES });
     const { json } = await downloadedFile();
     expect(json.roles).toEqual([]);
-    expect(json).not.toHaveProperty('admin');
-    expect(json.capabilities).not.toHaveProperty('hasSingleAdmin');
+    expect(json.admin).toEqual({ admin: null });
+    expect(json.capabilities.hasSingleAdmin).toBe(false);
     expect(mock.getAdminInfo).not.toHaveBeenCalled();
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });

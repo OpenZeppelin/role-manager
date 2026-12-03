@@ -78,6 +78,7 @@ export function Roles() {
     selectedRole,
     hasContractSelected,
     capabilities, // Feature 015: for hasTwoStepOwnable
+    accessModel,
     isLoading,
     isRefreshing, // T051: Subtle refresh loading state
     isSupported,
@@ -120,6 +121,13 @@ export function Roles() {
       }
     }
   }, [roleFromUrl, roles, setSelectedRoleId, setSearchParams]);
+
+  // A contract whose only access model is a single admin: its one role is named and described
+  // by the adapter, so the page offers no Edit and the notice speaks of the admin, not an owner.
+  const singleAdminText = useMemo(
+    () => (accessModel === 'single-admin' ? resolveAdminRoleText(capabilities) : null),
+    [accessModel, capabilities]
+  );
 
   // Phase 6: Edit dialog state
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -448,7 +456,7 @@ export function Roles() {
                 role={selectedRole}
                 accounts={selectedRoleAccounts}
                 isConnected={connectedRoleIds.includes(selectedRole.roleId)}
-                onEdit={handleOpenEditDialog}
+                onEdit={singleAdminText ? undefined : handleOpenEditDialog}
                 onAssign={handleAssignRole}
                 onRevoke={handleRevokeRole}
                 onTransferOwnership={handleTransferOwnership}
@@ -506,7 +514,13 @@ export function Roles() {
       {roleIdentifiers.length > 0 && <RoleIdentifiersTable identifiers={roleIdentifiers} />}
 
       {/* Security Notice */}
-      <SecurityNotice />
+      <SecurityNotice
+        singleAdmin={
+          singleAdminText
+            ? { name: singleAdminText.name, description: singleAdminText.description }
+            : undefined
+        }
+      />
 
       {/* Phase 6: Edit Role Dialog */}
       <EditRoleDialog
