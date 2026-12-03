@@ -17,7 +17,12 @@ import type { RoleManagerRuntime } from '@/core/runtimeAdapter';
 
 import { ADMIN_UNREADABLE_MESSAGE } from '../constants';
 import type { UseDashboardDataReturn } from '../types/dashboard';
-import { buildAdminRole, getAccessModel, getSingleAdminAccount } from '../utils/admin-role';
+import {
+  buildAdminRole,
+  getAccessModel,
+  getSingleAdminAccount,
+  hasNoEnumeratedRolesByDesign,
+} from '../utils/admin-role';
 import { getUniqueAccountsCount } from '../utils/deduplication';
 import { generateSnapshotFilename } from '../utils/snapshot';
 import type { SnapshotAlias } from './useAccessControlMutations';
@@ -125,7 +130,12 @@ export function useDashboardData(
     errorMessage: rolesErrorMessage,
     canRetry: rolesCanRetry,
     refetch: rolesRefetch,
-  } = useContractRolesEnriched(runtime, contractAddress, isContractRegistered);
+  } = useContractRolesEnriched(runtime, contractAddress, isContractRegistered, {
+    // SF-2: single-admin and no-admin contracts have no enumerated roles by design, so an empty
+    // list is final; skip the settle poll that would keep the cards loading ~10 s. Standard
+    // contracts, and any contract whose capabilities are not loaded yet, settle as before.
+    settleWhenEmpty: !hasNoEnumeratedRolesByDesign(accessModel),
+  });
 
   // Convert enriched roles to basic format for counting
   // (enriched roles have { role, members: { address, grantedAt }[] })

@@ -24,6 +24,7 @@ import {
   deriveNoAdminState,
   getAccessModel,
   getSingleAdminAccount,
+  hasNoEnumeratedRolesByDesign,
   type AccessModel,
 } from '../utils/admin-role';
 import { buildFilterRolesFromBadges } from '../utils/filter-roles';
@@ -181,7 +182,11 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
     isSupported,
   } = useContractCapabilities(runtime, contractAddress, isContractRegistered);
 
+  // SF-2: how the page presents the contract (from capabilities only)
+  const accessModel = getAccessModel(capabilities);
+
   // Enriched roles fetching
+  // SF-2: no settle poll for single-admin and no-admin contracts (empty roles are final)
   const {
     roles: enrichedRoles,
     isLoading: isRolesLoading,
@@ -190,7 +195,9 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
     hasError: hasRolesError,
     canRetry: canRetryRoles,
     errorMessage: rolesErrorMessage,
-  } = useContractRolesEnriched(runtime, contractAddress, isContractRegistered);
+  } = useContractRolesEnriched(runtime, contractAddress, isContractRegistered, {
+    settleWhenEmpty: !hasNoEnumeratedRolesByDesign(accessModel),
+  });
 
   // Ownership fetching
   // Only fetch when contract has Ownable capability (prevents errors on AccessControl-only contracts)
@@ -218,7 +225,6 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
   // Computed Values
   // =============================================================================
 
-  const accessModel = getAccessModel(capabilities);
   const showRoleActions = Boolean(capabilities?.hasAccessControl || capabilities?.hasOwnable);
 
   // SF-2 INV-12: merged like the owner; null unless hasSingleAdmin and there is an admin

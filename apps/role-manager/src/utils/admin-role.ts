@@ -101,6 +101,15 @@ export function getAccessModel(
 }
 
 /**
+ * Whether the access model has no enumerated roles by design ('single-admin' or 'none'), so an
+ * empty roles read is final and needs no settle poll. false for 'standard' and for null
+ * (capabilities not loaded), which keep today's behaviour.
+ */
+export function hasNoEnumeratedRolesByDesign(accessModel: AccessModel | null): boolean {
+  return accessModel === 'single-admin' || accessModel === 'none';
+}
+
+/**
  * Whether the Roles page shows a synthetic admin role and reads getAdminInfo (INV-10):
  * hasTwoStepAdmin is truthy, or hasSingleAdmin === true.
  */

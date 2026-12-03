@@ -50,6 +50,18 @@ export interface UseContractRolesEnrichedReturn {
   refetch: () => Promise<void>;
 }
 
+/**
+ * Options for useContractRolesEnriched
+ */
+export interface UseContractRolesEnrichedOptions {
+  /**
+   * Whether an empty result is polled and reported as `isSettling` while the indexer may still
+   * be initializing. Default true. Pass false for a contract that has no enumerated roles by
+   * design (single-admin or no-admin access model, SF-2), so an empty list is final at once.
+   */
+  settleWhenEmpty?: boolean;
+}
+
 // Use centralized query keys
 
 /**
@@ -66,6 +78,7 @@ export interface UseContractRolesEnrichedReturn {
  * @param runtime - Ecosystem runtime instance
  * @param contractAddress - Contract address to fetch roles for
  * @param isContractRegistered - Whether contract is registered (default: true)
+ * @param options - See UseContractRolesEnrichedOptions
  * @returns Enriched roles data and controls
  *
  * @example
@@ -81,8 +94,10 @@ export interface UseContractRolesEnrichedReturn {
 export function useContractRolesEnriched(
   runtime: RoleManagerRuntime | null,
   contractAddress: string,
-  isContractRegistered: boolean = true
+  isContractRegistered: boolean = true,
+  options: UseContractRolesEnrichedOptions = {}
 ): UseContractRolesEnrichedReturn {
+  const { settleWhenEmpty = true } = options;
   const { service, isReady } = useAccessControlService(runtime);
   const queryClient = useQueryClient();
 
@@ -152,6 +167,7 @@ export function useContractRolesEnriched(
     // (e.g. role discovery via indexer is still initializing). Polling ensures
     // the UI auto-recovers without requiring a manual refresh.
     refetchInterval: (query) => {
+      if (!settleWhenEmpty) return false;
       if (query.state.status === 'error') return false;
       const data = query.state.data;
       if ((!data || data.length === 0) && query.state.dataUpdateCount < 5) {
@@ -177,6 +193,7 @@ export function useContractRolesEnriched(
     0;
 
   const isSettling =
+    settleWhenEmpty &&
     !isPending &&
     (roles === undefined || roles.length === 0) &&
     !rawError &&
