@@ -18,7 +18,12 @@ import type {
 
 import type { RoleManagerRuntime } from '@/core/runtimeAdapter';
 
-import { useContractCapabilities } from '../useContractCapabilities';
+import {
+  ISSUED_ASSET_CAPABILITIES,
+  NAMED_NO_ADMIN_CAPABILITIES,
+  NOTHING_DETECTED_CAPABILITIES,
+} from '../../__tests__/fixtures/capabilities';
+import { isContractSupported, useContractCapabilities } from '../useContractCapabilities';
 
 // Test fixtures
 const mockNetworkConfig: NetworkConfig = {
@@ -426,6 +431,71 @@ describe('useContractCapabilities', () => {
 
       expect(typeof result.current.refetch).toBe('function');
       expect(typeof result.current.isSupported).toBe('boolean');
+    });
+  });
+
+  // SF-1 sac-recognition (artifacts/001-sac-support/sf-1-sac-recognition/03-invariants.md)
+  describe('INV-13: one definition of "supported"', () => {
+    it.each<[string, AccessControlCapabilities, boolean]>([
+      ['issued asset (single admin, named)', ISSUED_ASSET_CAPABILITIES, true],
+      ['named, no admin', NAMED_NO_ADMIN_CAPABILITIES, true],
+      ['nothing detected', NOTHING_DETECTED_CAPABILITIES, false],
+    ])('%s: isSupported equals isContractSupported (%s)', async (_name, capabilities, expected) => {
+      const mockService = createMockAccessControlService({
+        getCapabilities: vi.fn().mockResolvedValue(capabilities),
+      });
+      const { result } = renderHook(
+        () => useContractCapabilities(createMockRuntime(mockService), 'CONTRACT_ADDRESS'),
+        { wrapper: createWrapper() }
+      );
+
+      await waitFor(() => {
+        expect(result.current.capabilities).toEqual(capabilities);
+      });
+
+      expect(result.current.isSupported).toBe(expected);
+      expect(result.current.isSupported).toBe(isContractSupported(result.current.capabilities));
+    });
+
+    it('is false while loading, even for a contract that will be supported', async () => {
+      let resolve: (c: AccessControlCapabilities) => void = () => {};
+      const mockService = createMockAccessControlService({
+        getCapabilities: vi.fn().mockReturnValue(
+          new Promise<AccessControlCapabilities>((r) => {
+            resolve = r;
+          })
+        ),
+      });
+      const { result } = renderHook(
+        () => useContractCapabilities(createMockRuntime(mockService), 'CONTRACT_ADDRESS'),
+        { wrapper: createWrapper() }
+      );
+
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(true);
+      });
+      expect(result.current.isSupported).toBe(false);
+
+      act(() => resolve(ISSUED_ASSET_CAPABILITIES));
+      await waitFor(() => {
+        expect(result.current.isSupported).toBe(true);
+      });
+    });
+
+    it('is false after a failed read (INV-22)', async () => {
+      const mockService = createMockAccessControlService({
+        getCapabilities: vi.fn().mockRejectedValue(new Error('RPC unavailable')),
+      });
+      const { result } = renderHook(
+        () => useContractCapabilities(createMockRuntime(mockService), 'CONTRACT_ADDRESS'),
+        { wrapper: createWrapper() }
+      );
+
+      await waitFor(() => {
+        expect(result.current.error).toBeInstanceOf(Error);
+      });
+      expect(result.current.capabilities).toBeNull();
+      expect(result.current.isSupported).toBe(false);
     });
   });
 });
