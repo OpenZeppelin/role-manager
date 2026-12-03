@@ -50,18 +50,3 @@ updates:
     commit-message:
       prefix: 'chore(deps): '
     open-pull-requests-limit: 5
-
-  # Maintain the lockfile-pinned static server installed in the Docker runtime stage
-  - package-ecosystem: npm
-    directory: /docker/serve
-    schedule:
-      interval: monthly
-    ignore:
-      - dependency-name: '*'
-        update-types: [version-update:semver-major]
-    groups:
-      docker-serve-deps:
-        patterns:
-          - '*'
-    commit-message:
-      prefix: 'chore(deps): '
