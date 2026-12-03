@@ -4,7 +4,7 @@
 // the loader below copies it to a temp file without its final `main().catch(...)` call, adds an
 // export list, and imports that copy. drive.mjs itself is unchanged. If the loader cannot find the
 // entry point, the first test says so; update ENTRY below when drive.mjs's last statement changes.
-// Test names carry the SF-4 property they verify (P1..P8, see artifacts 05-tests.md).
+// Test names carry the SF-4 property they verify (P1..P9, see artifacts 05-tests.md).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -23,13 +23,17 @@ const EXPORTS = [
   'OZ_INTERFACE_BADGES',
   'SAC_TEXT',
   'STRKEY_VERSION',
+  'checkOzCapabilities',
   'checkSacDashboard',
   'checkSacSummary',
   'crc16xmodem',
+  'egressTried',
+  'expectAdminShown',
   'readExpectedAdmin',
   'readSacAdmin',
   'readScAddress',
   'readScVal',
+  'shownAddresses',
   'strkeyDecode',
   'strkeyEncode',
   'truncated',
@@ -522,6 +526,116 @@ describe('P1 truncated (how the pages show the admin)', () => {
   });
 });
 
+describe('P1 shownAddresses / expectAdminShown (the admin on Roles)', () => {
+  // Roles page text around the admin role details, as text() reads it.
+  const rolesText = (shown) =>
+    `Roles Asset Admin 1 member The asset admin can mint … Assigned Accounts (1) ${shown} Security Notice`;
+
+  test('P1 happy: finds the 10…8 form of G… and C… addresses, in page order', () => {
+    assert.deepEqual(d.shownAddresses(rolesText('CCELIKMY7R...YER5UWSB'), 10, 8), [
+      'CCELIKMY7R...YER5UWSB',
+    ]);
+    assert.deepEqual(d.shownAddresses('GCUFKDEXIV...67A7UJ7A then CCELIKMY7R...YER5UWSB', 10, 8), [
+      'GCUFKDEXIV...67A7UJ7A',
+      'CCELIKMY7R...YER5UWSB',
+    ]);
+    assert.doesNotThrow(() =>
+      d.expectAdminShown(['CCELIKMY7R...YER5UWSB'], USDC_ADMIN, 10, 8, 'Roles')
+    );
+  });
+
+  test('P1 boundary: other truncation lengths, full addresses and hashes are not matched', () => {
+    assert.deepEqual(d.shownAddresses('CCELIK...UWSB', 10, 8), []);
+    assert.deepEqual(d.shownAddresses('CCELIKMY...YER5UWSB', 10, 8), []);
+    assert.deepEqual(d.shownAddresses(USDC_ADMIN, 10, 8), []);
+    assert.deepEqual(d.shownAddresses('0938a7...e69e', 10, 8), []);
+    assert.deepEqual(d.shownAddresses('XCELIKMY7R...YER5UWSB', 10, 8), []);
+  });
+
+  test('P1 failure: a different admin fails naming what the page shows and the chain admin', () => {
+    assert.throws(
+      () => d.expectAdminShown(['CDLZFC3SYJ...2HHGCYSC'], USDC_ADMIN, 10, 8, 'Roles'),
+      new RegExp(
+        `admin on Roles is CDLZFC3SYJ\\.\\.\\.2HHGCYSC; expected the chain admin ${USDC_ADMIN} \\(shown as CCELIKMY7R\\.\\.\\.YER5UWSB\\)`
+      )
+    );
+  });
+
+  test('P1 failure: no address on the page says so', () => {
+    assert.throws(
+      () => d.expectAdminShown([], USDC_ADMIN, 10, 8, 'Roles'),
+      /admin on Roles is not shown; expected the chain admin/
+    );
+  });
+});
+
+// ---------- P9: Stellar OpenZeppelin regression (stellar-oz) ----------
+
+describe('P9 checkOzCapabilities (the OpenZeppelin contract looks as before)', () => {
+  // Text from run rm-20261203-203813-61761 (stellar-205415/15 and 16).
+  const ADDED =
+    'Contract Added Contract added successfully! OZ AccessControl Contract Address CAY5WHNBXM...Y33OCCKC Access Control Features AccessControl Ownable Two-Step Ownership Two-Step Admin Enumerable Roles History OpenZeppelin two-step Ownable interface detected (with accept_ownership) Done';
+  const DASHBOARD =
+    'Contract Information Contract OZ AccessControl CAY5WH...CCKC Contract Type AccessControl Ownable Contract Features Two-Step Ownership Two-Step Admin Enumerable Roles History Network / Chain stellar Stellar Testnet Roles 7 Configured in system Authorized Accounts 6 With active permissions';
+
+  test('P9 happy: the "Contract Added" summary and the Dashboard pass', () => {
+    assert.doesNotThrow(() => d.checkOzCapabilities(ADDED, '"Contract Added"'));
+    assert.doesNotThrow(() => d.checkOzCapabilities(DASHBOARD, 'Dashboard'));
+  });
+
+  test('P9 failure: each missing capability is named', () => {
+    for (const c of d.STELLAR_OZ.capabilities) {
+      const without = DASHBOARD.replaceAll(c, '');
+      assert.throws(
+        () => d.checkOzCapabilities(without, 'Dashboard'),
+        (e) => e.message.startsWith('Dashboard lacks') && e.message.includes(`"${c}"`),
+        c
+      );
+    }
+  });
+
+  test('P9 boundary: a capability inside a longer word does not count', () => {
+    assert.throws(
+      () => d.checkOzCapabilities(DASHBOARD.replace('Ownable Contract', 'Ownables Contract'), 'x'),
+      /lacks "Ownable"/
+    );
+  });
+
+  test('P9 failure: SAC text on an OpenZeppelin contract fails', () => {
+    assert.throws(
+      () => d.checkOzCapabilities(`${DASHBOARD} Stellar Asset Contract`, 'Dashboard'),
+      /Dashboard shows the SAC text "Stellar Asset Contract"/
+    );
+    assert.throws(
+      () => d.checkOzCapabilities(`${ADDED} One-Step Admin Transfer`, '"Contract Added"'),
+      /SAC text "One-Step Admin Transfer"/
+    );
+  });
+
+  test("P9 the fixture is the adapters' indexer-integration contract on Stellar Testnet", () => {
+    assert.equal(d.STELLAR_OZ.address, 'CAY5WHNBXMBFAFGCGYWZUXLPCSGXNUWQUYATPHDVRDKN2OKKY33OCCKC');
+    assert.equal(d.STELLAR_OZ.network, d.NETWORKS.stellarTestnet);
+    assert.deepEqual(d.STELLAR_OZ.fixedRoles, ['Owner', 'Contract Admin']);
+  });
+});
+
+// ---------- P5: the BLOCKED message names the egress actually tried ----------
+
+describe('P5 egressTried (BLOCKED message)', () => {
+  test('P5 direct does not mention the relay as tried; relay and auto say what ran', () => {
+    assert.match(
+      d.egressTried('direct'),
+      /^directly \(VERIFY_BROWSER_EGRESS=direct: relay not tried\)$/
+    );
+    assert.equal(d.egressTried('relay'), 'through the relay (VERIFY_BROWSER_EGRESS=relay)');
+    assert.equal(d.egressTried('auto'), 'directly or through the relay');
+  });
+
+  test('P5 boundary: an unknown egress value runs as auto, and the message says so', () => {
+    assert.equal(d.egressTried('bogus'), 'directly or through the relay');
+  });
+});
+
 // ---------- P5 / P6: which hosts the warm-up checks ----------
 
 describe('P5 P6 warm-up hosts per journey', () => {
@@ -530,6 +644,15 @@ describe('P5 P6 warm-up hosts per journey', () => {
     const hosts = d.DATA_HOSTS.map((h) => new URL(h.url).host);
     assert.deepEqual(hosts, ['soroban-testnet.stellar.org', 'raw.githubusercontent.com']);
     assert.ok(!hosts.some((h) => h.includes('indexer')));
+  });
+
+  test('P9 stellar-oz warms Soroban testnet RPC and the Stellar indexer, not the SAC spec host', async () => {
+    const s = await loadDrive('stellar-oz');
+    assert.equal(s.JOURNEY_NETWORK, s.NETWORKS.stellarTestnet);
+    assert.deepEqual(
+      s.DATA_HOSTS.map((h) => new URL(h.url).host),
+      ['soroban-testnet.stellar.org', 'stellar-testnet.indexer.pasevin.com']
+    );
   });
 
   test('P6 the Sepolia journeys keep the Sepolia hosts (RPC, indexer, Etherscan, Sourcify)', async () => {

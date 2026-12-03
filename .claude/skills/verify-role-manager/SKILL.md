@@ -45,7 +45,8 @@ the server lives.
 - Docker mode needs a running Docker daemon. It does not need `node_modules`: the image installs
   from the lockfile itself.
 - Outbound network: Sepolia public RPC and the access-control indexer; for the SAC journeys, Soroban
-  testnet RPC and `raw.githubusercontent.com` too. No API keys needed.
+  testnet RPC and `raw.githubusercontent.com` too; for `stellar-oz`, Soroban testnet RPC and the
+  Stellar testnet indexer. No API keys needed.
 - Playwright is **not** a repo dependency and must not become one. `verify.sh setup` copies
   `harness/package.json` and `harness/package-lock.json` (playwright 1.65.1, hash-pinned) into
   `~/.cache/verify-role-manager/harness` (override the root with `VERIFY_HOME`) and runs `npm ci`
@@ -120,10 +121,12 @@ Journeys (one per feature file in [features/](features/README.md), plus `smoke`)
 | `address-book`        | [address-book.md](features/address-book.md)                     | "Saved Addresses" empty state, "Add Alias" opens the form                                                                                                                                                                    |
 | `sac-usdc`            | [sac.md](features/sac.md)                                       | Stellar Testnet USDC SAC: "Contract Added" with the adapter's type label and badge, Dashboard 1 / 1, one "Asset Admin" role and one account whose address equals the chain read, "History Not Available", reload persistence |
 | `sac-xlm`             | [sac.md](features/sac.md)                                       | native XLM SAC: "Contract Added" with the no-admin note, Dashboard 0 / 0, "No Admin" on Roles and Authorized Accounts, "History Not Available"                                                                               |
+| `stellar-oz`          | [stellar-oz.md](features/stellar-oz.md)                         | regression, Stellar Testnet OpenZeppelin contract: AccessControl / Ownable / two-step badges and no SAC text, Dashboard counts above 0, Owner, Contract Admin and enumerated roles, account rows, indexer history, reload    |
 
 `--contract` picks the mock: `ac` (default, the only one with asserted counts), `ownable`,
 `ownable2step` or `combined`. The `sac-*` journeys ignore it: each drives its own Stellar Asset
-Contract on Stellar Testnet, and reads the expected admin from chain during the run. For a dependency or alert PR, run at least `add-contract` in the mode
+Contract on Stellar Testnet, and reads the expected admin from chain during the run. `stellar-oz`
+ignores it too: it drives one OpenZeppelin contract on Stellar Testnet. For a dependency or alert PR, run at least `add-contract` in the mode
 the change affects (`docker` for Dockerfile/base-image or runtime changes, `dev` for app
 dependencies), plus the feature files whose code paths the change touches.
 
@@ -235,7 +238,8 @@ profile is not yours.
   admin from Soroban RPC; if either cannot be reached the journey is BLOCKED (exit 3). On a revision
   without SAC support they FAIL at "Contract Not Supported", the expected base result. More in
   [features/sac.md](features/sac.md) (Gotchas), including why Docker mode waits for published
-  packages while the app uses local preview tarballs.
+  packages while the app uses local preview tarballs. `stellar-oz` warms Soroban testnet RPC and the
+  Stellar testnet indexer instead, because it reads history.
 - **Network menu names need `exact: true`.** "Sepolia testnet" is also a substring of "Arbitrum Sepolia
   testnet" and five more.
 - **Docker build context.** The Dockerfile copies only the root manifests and configs
@@ -248,3 +252,5 @@ profile is not yours.
 The feature map in [features/](features/README.md) is the maintained source of what to verify. When
 the UI changes (labels, routes, dialogs), update the feature file and its journey together, and
 re-run the journey in both modes. Keep the four-section shape described in the map's README.
+After editing `drive.mjs`, run its offline unit tests: `node --test $S/drive.test.mjs` (no network,
+under a second).

@@ -3,7 +3,8 @@
 //   node drive.mjs --url http://127.0.0.1:5190 --out <dir> --journey <name> [--mode dev|docker]
 //                  [--contract ac|ownable|ownable2step|combined] [--headed]
 // Journeys: smoke, add-contract, authorized-accounts, roles, role-changes, address-book (Sepolia
-// mocks), sac-usdc, sac-xlm (Stellar Testnet SACs). Exit 0 PASS, 1 FAIL, 3 BLOCKED.
+// mocks), sac-usdc, sac-xlm (Stellar Testnet SACs), stellar-oz (Stellar Testnet OpenZeppelin
+// access-control contract). Exit 0 PASS, 1 FAIL, 3 BLOCKED.
 // Playwright is loaded from the scratch harness ($VERIFY_HOME/harness), never from the repo.
 // Every journey starts from a fresh browser profile (empty IndexedDB), so journeys that need a
 // contract add it through the real Add Contract dialog first.
@@ -34,6 +35,26 @@ if (!URL_BASE || !OUT || !JOURNEY) {
   console.error('usage: drive.mjs --url <base> --out <dir> --journey <name>');
   process.exit(2);
 }
+
+/** Stellar Testnet data hosts, as warm-up requests. The driver also reads SAC admins from the RPC. */
+const STELLAR_HOSTS = {
+  rpc: {
+    url: 'https://soroban-testnet.stellar.org/',
+    method: 'POST',
+    body: '{"jsonrpc":"2.0","id":1,"method":"getHealth"}',
+  },
+  // The adapter fetches the pinned SAC interface spec from this repo when it loads a SAC.
+  sacSpec: {
+    url: 'https://raw.githubusercontent.com/stellar/stellar-asset-contract-spec/main/README.md',
+    method: 'GET',
+  },
+  // Access-control history for OpenZeppelin contracts (Role Changes).
+  indexer: {
+    url: 'https://stellar-testnet.indexer.pasevin.com/',
+    method: 'POST',
+    body: '{"query":"{__typename}"}',
+  },
+};
 
 /**
  * Networks the journeys add contracts on, as a user picks them. `sidebarItem` / `dialogItem` are
@@ -73,20 +94,9 @@ const NETWORKS = {
     item: { name: /^Stellar Testnet\b/ },
     selected: /^Stellar Testnet\b/,
     addressField: /^Contract ID/,
-    hosts: [
-      {
-        url: 'https://soroban-testnet.stellar.org/',
-        method: 'POST',
-        body: '{"jsonrpc":"2.0","id":1,"method":"getHealth"}',
-      },
-      // No indexer: the only Stellar journeys are the SAC ones, and a SAC reports no history, so
-      // a slow or down indexer (seen at 13-27 s per request) must not make them BLOCKED.
-      // The adapter fetches the pinned SAC interface spec from this repo when it loads a SAC.
-      {
-        url: 'https://raw.githubusercontent.com/stellar/stellar-asset-contract-spec/main/README.md',
-        method: 'GET',
-      },
-    ],
+    // The SAC journeys' hosts. No indexer: a SAC reports no history, so a slow or down indexer
+    // (seen at 13-27 s per request) must not make them BLOCKED. stellar-oz swaps in its own list.
+    hosts: [STELLAR_HOSTS.rpc, STELLAR_HOSTS.sacSpec],
   },
 };
 
@@ -143,6 +153,28 @@ const SAC_TEXT = {
   adminDescriptionStart: 'The asset admin can mint',
   nativeNoAdminNote: 'The native asset has no admin',
 };
+/**
+ * An OpenZeppelin access-control contract on Stellar Testnet: the adapters' indexer-integration
+ * fixture (two-step Ownable + two-step AccessControl with role enumeration). Not team-owned and its
+ * members change, so the journey asserts what the adapter reports for it, never member counts.
+ */
+export const STELLAR_OZ = {
+  key: 'stellar-oz',
+  address: 'CAY5WHNBXMBFAFGCGYWZUXLPCSGXNUWQUYATPHDVRDKN2OKKY33OCCKC',
+  name: 'Verify Stellar OZ AccessControl',
+  network: NETWORKS.stellarTestnet,
+  // Badges on "Contract Added" and the Dashboard (Contract Type, Contract Features).
+  capabilities: [
+    'AccessControl',
+    'Ownable',
+    'Two-Step Ownership',
+    'Two-Step Admin',
+    'Enumerable Roles',
+  ],
+  // Role cards the adapter names for the owner and the two-step admin.
+  fixedRoles: ['Owner', 'Contract Admin'],
+};
+
 // The app's own generic copy for a contract with no admin and without history (SF-2).
 const APP_TEXT = {
   noAdminTitle: 'No Admin',
@@ -153,9 +185,11 @@ const APP_TEXT = {
 const OZ_INTERFACE_BADGES =
   /\bAccessControl\b|\bOwnable\b|Two-Step Ownership|Two-Step Admin|Enumerable Roles/;
 
-const SAC_JOURNEY_NETWORK = { 'sac-usdc': 'stellarTestnet', 'sac-xlm': 'stellarTestnet' };
-/** The network whose data hosts the warm-up checks: Stellar Testnet for SAC journeys, else Sepolia. */
-const JOURNEY_NETWORK = NETWORKS[SAC_JOURNEY_NETWORK[JOURNEY] ?? 'sepolia'];
+const STELLAR_JOURNEYS = ['sac-usdc', 'sac-xlm', 'stellar-oz'];
+/** The journey's network: Stellar Testnet for the Stellar journeys, else Sepolia. */
+const JOURNEY_NETWORK = STELLAR_JOURNEYS.includes(JOURNEY)
+  ? NETWORKS.stellarTestnet
+  : NETWORKS.sepolia;
 const DATA_TIMEOUT = 60_000; // RPC + indexer data usually lands in ~15 s
 
 fs.mkdirSync(OUT, { recursive: true });
@@ -169,7 +203,11 @@ function log(line) {
 }
 
 // Hosts the app talks to for this journey's data: RPC, access-control indexer, ABI / spec sources.
-const DATA_HOSTS = JOURNEY_NETWORK.hosts;
+// stellar-oz needs the indexer for its history and loads no SAC spec.
+const DATA_HOSTS =
+  JOURNEY === 'stellar-oz' ? [STELLAR_HOSTS.rpc, STELLAR_HOSTS.indexer] : JOURNEY_NETWORK.hosts;
+// VERIFY_BROWSER_EGRESS, see launchWithNetwork. Anything but "direct" or "relay" means "auto".
+const EGRESS = process.env.VERIFY_BROWSER_EGRESS || 'auto';
 
 /**
  * An environment problem found inside a journey (a data host the driver itself cannot reach).
@@ -277,7 +315,7 @@ async function warmUp(context, timeoutMs) {
  * is BLOCKED (environment), not FAIL (app).
  */
 async function launchWithNetwork() {
-  const egress = process.env.VERIFY_BROWSER_EGRESS || 'auto';
+  const egress = EGRESS;
   const plan =
     egress === 'direct'
       ? ['direct', 'direct']
@@ -322,6 +360,13 @@ function writeResult(status, error, egress) {
   );
 }
 
+/** How the warm-up tried to reach the data hosts under `egress`, for the BLOCKED message. */
+function egressTried(egress) {
+  if (egress === 'direct') return 'directly (VERIFY_BROWSER_EGRESS=direct: relay not tried)';
+  if (egress === 'relay') return 'through the relay (VERIFY_BROWSER_EGRESS=relay)';
+  return 'directly or through the relay';
+}
+
 /** Environment problem (browser network, harness, launch): BLOCKED, exit 3, result.json written. */
 function blocked(error) {
   log(`\n**BLOCKED**: ${error}`);
@@ -336,7 +381,7 @@ async function main() {
   const launched = await launchWithNetwork();
   if (!launched) {
     blocked(
-      `browser could not reach the ${JOURNEY_NETWORK.label} data hosts directly or through the relay: machine network, not the app`
+      `browser could not reach the ${JOURNEY_NETWORK.label} data hosts ${egressTried(EGRESS)}: machine network, not the app`
     );
   }
   const { browser, context, egress } = launched;
@@ -915,7 +960,7 @@ async function readSacAdmin(contractId) {
   Buffer.from(strkeyDecode(contractId, STRKEY_VERSION.contract)).copy(key, 8);
   key.writeUInt32BE(XDR.SCV_LEDGER_KEY_CONTRACT_INSTANCE, 40);
   key.writeUInt32BE(XDR.DURABILITY_PERSISTENT, 44);
-  const rpc = NETWORKS.stellarTestnet.hosts[0].url;
+  const rpc = STELLAR_HOSTS.rpc.url;
   let body;
   try {
     const res = await fetch(rpc, {
@@ -1033,6 +1078,24 @@ async function copyAddress(t, scope) {
 /** "CBIELT...XDAMA"-style text the app shows for an address (ui-utils truncateMiddle). */
 const truncated = (address, start, end) => `${address.slice(0, start)}...${address.slice(-end)}`;
 
+/** Stellar addresses ("G…" / "C…") that `pageText` shows truncated to start…end, in page order. */
+function shownAddresses(pageText, start, end) {
+  const pattern = new RegExp(`\\b[GC][A-Z2-7]{${start - 1}}\\.\\.\\.[A-Z2-7]{${end}}\\b`, 'g');
+  return pageText.match(pattern) ?? [];
+}
+
+/**
+ * Throw unless `shown` (from shownAddresses) holds the chain admin in its start…end form, naming
+ * what the page shows instead. The full address is checked separately through the clipboard.
+ */
+function expectAdminShown(shown, admin, start, end, page) {
+  const expected = truncated(admin, start, end);
+  if (!shown.includes(expected))
+    throw new Error(
+      `admin on ${page} is ${shown.join(', ') || 'not shown'}; expected the chain admin ${admin} (shown as ${expected})`
+    );
+}
+
 /** Roles or Authorized Accounts shows the generic no-admin state, the adapter's note, no action. */
 async function checkNoAdminState(t, nav, route, shotName) {
   await goTo(t, nav, route);
@@ -1051,6 +1114,20 @@ async function checkNoAdminState(t, nav, route, shotName) {
     return `"${APP_TEXT.noAdminTitle}": "${APP_TEXT.noAdminSentence}" then the adapter note; no error, no action`;
   });
   await t.shot(shotName, t.main());
+}
+
+/**
+ * Throw unless `shown` (dialog or Dashboard text) carries every capability the adapter reports for
+ * the OpenZeppelin contract and none of the SAC text: an OpenZeppelin contract must look as before.
+ */
+function checkOzCapabilities(shown, where) {
+  const missing = STELLAR_OZ.capabilities.filter(
+    (c) => !new RegExp(`\\b${escapeRegExp(c)}\\b`).test(shown)
+  );
+  if (missing.length)
+    throw new Error(`${where} lacks ${missing.map((c) => `"${c}"`).join(', ')}: ${shown}`);
+  const sac = [SAC_TEXT.contractType, SAC_TEXT.oneStepFeature].find((v) => shown.includes(v));
+  if (sac) throw new Error(`${where} shows the SAC text "${sac}" for an OpenZeppelin contract`);
 }
 
 /** Role Changes shows the generic history-not-available state and no history table. */
@@ -1308,10 +1385,15 @@ const JOURNEYS = {
         );
       // Role details (the only role is selected): adapter description, admin as the only member.
       await main.getByText(SAC_TEXT.adminDescriptionStart, { exact: false }).first().waitFor();
-      await main
-        .getByText(truncated(admin, 10, 8), { exact: true })
-        .first()
-        .waitFor();
+      const shown = await until(
+        async () => {
+          const found = shownAddresses(await text(main), 10, 8);
+          return found.length ? found : null;
+        },
+        DATA_TIMEOUT,
+        'an address in the admin role details'
+      );
+      expectAdminShown(shown, admin, 10, 8, 'Roles');
       const buttons = (await main.getByRole('button').allInnerTexts()).map((b) => b.trim());
       const action = buttons.find((b) => /^\+?\s*Assign\b|^Revoke\b/.test(b));
       if (action) throw new Error(`role offers "${action}"`);
@@ -1389,6 +1471,101 @@ const JOURNEYS = {
       'sac-xlm-authorized-accounts'
     );
     await checkHistoryNotAvailable(t, sac);
+  },
+
+  /**
+   * features/stellar-oz.md: regression (SC-006) for an existing Stellar OpenZeppelin contract.
+   * Read-only; asserts kinds of data, not member counts, which change on chain.
+   */
+  async 'stellar-oz'(t) {
+    const oz = STELLAR_OZ;
+    await openApp(t);
+    await selectNetwork(t, oz.network);
+    await addContract(t, oz, 'sidebar', {
+      onAdded: async (dialog) =>
+        t.step('read the capability summary on "Contract Added"', async () => {
+          checkOzCapabilities(await text(dialog), '"Contract Added"');
+          return `${oz.capabilities.map((c) => `"${c}"`).join(', ')}; no SAC text`;
+        }),
+    });
+
+    await t.step('read Dashboard contract data', async () => {
+      const main = t.main();
+      await main.getByText('Contract Information').waitFor({ timeout: DATA_TIMEOUT });
+      await main.getByText(oz.name).first().waitFor();
+      let last;
+      const stats = await until(
+        async () => {
+          last = await readDashboardStats(main);
+          return last.roles > 0 && last.accounts > 0 ? last : null;
+        },
+        DATA_TIMEOUT,
+        'Roles and Authorized Accounts above 0'
+      ).catch((e) => {
+        throw new Error(
+          `${e.message}; last saw Roles ${last?.roles}, Authorized Accounts ${last?.accounts}`
+        );
+      });
+      checkOzCapabilities(stats.body, 'Dashboard');
+      return `capabilities as on "Contract Added"; stats Roles ${stats.roles}, Authorized Accounts ${stats.accounts}`;
+    });
+    await t.shot('stellar-oz-dashboard', t.main());
+
+    await goTo(t, 'Roles', '/roles');
+    await t.step('read the role list', async () => {
+      const cards = t.main().getByRole('button', { name: /\d+ members?/ });
+      await steadyCount(() => cards.count(), 'role cards');
+      const names = (await cards.allInnerTexts()).map((c) => c.replace(/\s+/g, ' ').trim());
+      const missing = oz.fixedRoles.filter((r) => !names.some((n) => n.startsWith(`${r} `)));
+      if (missing.length)
+        throw new Error(`no ${missing.join(' or ')} role card: ${names.join(' | ')}`);
+      if (names.length <= oz.fixedRoles.length)
+        throw new Error(`no enumerated role besides ${oz.fixedRoles.join(' and ')}`);
+      return `${names.length} role cards: ${oz.fixedRoles.join(', ')} and ${names.length - oz.fixedRoles.length} enumerated roles`;
+    });
+    await t.shot('stellar-oz-roles', t.main());
+
+    await goTo(t, 'Authorized Accounts', '/authorized-accounts');
+    await t.step('read the accounts table', async () => {
+      const table = t.page.getByLabel('Authorized accounts');
+      const count = await steadyCount(() => dataRows(table).count(), 'account rows');
+      return `${count} account rows`;
+    });
+    await t.shot('stellar-oz-authorized-accounts', t.main());
+
+    await goTo(t, 'Role Changes', '/role-changes');
+    await t.step('read the history table', async () => {
+      const table = t.page.getByLabel('Role changes history');
+      const notAvailable = t.main().getByRole('heading', { name: APP_TEXT.historyNotAvailable });
+      const rows = await until(
+        async () => ((await notAvailable.count()) ? 'not available' : dataRows(table).count()),
+        DATA_TIMEOUT,
+        'history rows (Stellar indexer)'
+      );
+      if (rows === 'not available')
+        throw new Error(`"${APP_TEXT.historyNotAvailable}" shown for an OpenZeppelin contract`);
+      return `${rows} history rows from the indexer`;
+    });
+    await t.shot('stellar-oz-role-changes', t.main());
+
+    await goTo(t, 'Dashboard', '/');
+    await t.step('reload the page (IndexedDB persistence)', async () => {
+      await t.page.reload();
+      await t.nav('Dashboard').waitFor({ timeout: 60_000 });
+      const main = t.main();
+      await main.getByText('Contract Information').waitFor({ timeout: DATA_TIMEOUT });
+      await main.getByText(oz.name).first().waitFor({ timeout: DATA_TIMEOUT });
+      await until(
+        async () => {
+          checkOzCapabilities(await text(main), 'Dashboard after reload');
+          return true;
+        },
+        DATA_TIMEOUT,
+        'the capabilities on the Dashboard after reload'
+      );
+      return `after reload "${oz.name}" is still selected with the same capabilities`;
+    });
+    await t.shot('stellar-oz-dashboard-after-reload', t.main());
   },
 };
 

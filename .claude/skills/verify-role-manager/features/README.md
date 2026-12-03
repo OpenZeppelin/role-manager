@@ -15,7 +15,8 @@ named here exists in `../scripts/drive.mjs` under the same name.
   Data usually lands in ~15 s, and journeys wait up to 60 s.
 - Contract journeys first choose `Sepolia testnet` in the sidebar network selector. It starts on
   "Sepolia" in dev and on "Ethereum mainnet" in Docker, where the Dockerfile enables mainnet.
-  The SAC journeys choose `Stellar Testnet` instead (see [sac.md](./sac.md)).
+  The SAC journeys and `stellar-oz` choose `Stellar Testnet` instead (see [sac.md](./sac.md),
+  [stellar-oz.md](./stellar-oz.md)).
 - Never drive an instance this run did not launch.
 
 ## Test contracts (Sepolia, team-owned mocks)
@@ -30,16 +31,19 @@ named here exists in `../scripts/drive.mjs` under the same name.
 Only `ac` has been driven end to end so far. The other mocks are wired (`--contract`) but their
 expected values are not asserted yet: a run with them proves the path loads, not specific counts.
 
-## Test contracts (Stellar Testnet, public Stellar Asset Contracts)
+## Test contracts (Stellar Testnet, public contracts)
 
-| Journey    | Address                                                    | Access control                   | Notes                                              |
-| ---------- | ---------------------------------------------------------- | -------------------------------- | -------------------------------------------------- |
-| `sac-usdc` | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | single admin (issued asset)      | Circle testnet USDC; admin read from chain per run |
-| `sac-xlm`  | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | none (native asset has no admin) | native XLM                                         |
+| Journey      | Address                                                    | Access control                                       | Notes                                              |
+| ------------ | ---------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------- |
+| `sac-usdc`   | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | single admin (issued asset)                          | Circle testnet USDC; admin read from chain per run |
+| `sac-xlm`    | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | none (native asset has no admin)                     | native XLM                                         |
+| `stellar-oz` | `CAY5WHNBXMBFAFGCGYWZUXLPCSGXNUWQUYATPHDVRDKN2OKKY33OCCKC` | OpenZeppelin two-step Ownable + AccessControl, roles | adapters' indexer-integration fixture; regression  |
 
-Neither is team-owned: Circle can change the USDC admin at any time, so the journey compares the
-app with a chain read from the same run. SAC journeys need Soroban testnet RPC and
-`raw.githubusercontent.com` (where the adapter fetches the SAC spec).
+None is team-owned: Circle can change the USDC admin at any time, so the journey compares the
+app with a chain read from the same run, and the OpenZeppelin contract's members change, so
+`stellar-oz` asserts no counts. SAC journeys need Soroban testnet RPC and
+`raw.githubusercontent.com` (where the adapter fetches the SAC spec); `stellar-oz` needs Soroban
+testnet RPC and the Stellar testnet indexer.
 
 ## Driving conventions
 
@@ -89,3 +93,6 @@ When the UI changes, update the feature file and its journey in `drive.mjs` toge
 - [Stellar Asset Contracts](./sac.md) covers adding a SAC on Stellar Testnet, its admin on the
   Dashboard, Roles and Authorized Accounts, the no-admin state for native XLM, and the
   history-not-available state (`sac-usdc`, `sac-xlm`).
+- [Stellar OpenZeppelin contract](./stellar-oz.md) is the regression for an existing Stellar
+  OpenZeppelin access-control contract: badges, roles, accounts, indexer history, reload
+  (`stellar-oz`).
