@@ -6,7 +6,7 @@
  * 1. History is not supported for the contract (supportsHistory: false)
  * 2. No matching results when filters are applied (Phase 7)
  * 3. No role changes have been recorded yet (genuinely empty)
- * 4. Contract doesn't implement AccessControl/Ownable
+ * 4. Contract has no access control model the app can manage
  *
  * Task: T012
  */
@@ -36,7 +36,7 @@ export interface ChangesEmptyStateProps {
  * - History not supported: Indexer doesn't support this network/contract
  * - No matching results: Filters applied but no events match
  * - No events found: No role changes recorded yet (genuinely empty)
- * - Default: Contract doesn't support AccessControl/Ownable
+ * - Default: Contract has no access control model the app can manage
  *
  * @param historyNotSupported - True when supportsHistory capability is false
  * @param contractName - Contract label for personalized messaging
@@ -96,16 +96,12 @@ export function ChangesEmptyState({
     );
   }
 
-  // Default: Contract doesn't support AccessControl/Ownable
+  // Default: no access control model the app can manage (generic copy, SF-2 D11)
   return (
     <div className="py-16 px-4">
       <PageEmptyState
         title="Access Control Not Supported"
-        description={
-          contractName
-            ? `${contractName} does not implement OpenZeppelin AccessControl or Ownable interfaces.`
-            : 'This contract does not implement AccessControl or Ownable interfaces.'
-        }
+        description={`${contractName || 'This contract'} has no access control model that Role Manager can manage.`}
         icon={ArrowRightLeft}
       />
     </div>

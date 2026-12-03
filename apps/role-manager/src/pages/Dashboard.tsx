@@ -95,6 +95,7 @@ export function Dashboard() {
     rolesCount,
     uniqueAccountsCount,
     hasAccessControl,
+    isRolesCountSupported,
     isLoading,
     isRefreshing,
     hasError,
@@ -262,8 +263,9 @@ export function Dashboard() {
             hasError={hasError && !hasAccessControl}
             errorMessage={errorMessage}
             onRetry={canRetry ? refetch : undefined}
-            isNotSupported={!hasAccessControl && !isDataLoading && !hasError}
-            disabled={!hasAccessControl}
+            // SF-2 INV-6: single-admin and named no-admin contracts show their count
+            isNotSupported={!isRolesCountSupported && !isDataLoading && !hasError}
+            disabled={!isRolesCountSupported}
           />
 
           <DashboardStatsCard

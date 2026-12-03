@@ -49,6 +49,7 @@ import {
   SecurityNotice,
 } from '../components/Roles';
 import type { AccountData } from '../components/Roles/RoleDetails';
+import { NoAdminState } from '../components/Shared/NoAdminState';
 import { PageEmptyState } from '../components/Shared/PageEmptyState';
 import { PageHeader } from '../components/Shared/PageHeader';
 import { TypeToConfirmDialog } from '../components/Shared/TypeToConfirmDialog';
@@ -79,6 +80,7 @@ export function Roles() {
     isLoading,
     isRefreshing, // T051: Subtle refresh loading state
     isSupported,
+    showNoAdminState, // SF-2: supported contract with nothing to manage
     hasError,
     errorMessage,
     canRetry,
@@ -362,6 +364,30 @@ export function Roles() {
     return <RolesEmptyState contractName={contractLabel} />;
   }
 
+  // SF-2 INV-4, INV-5: no admin; the app's sentence, then the adapter's notes. No role list,
+  // no identifiers table, no security notice, no action.
+  if (showNoAdminState) {
+    return (
+      <div className="space-y-6 p-6">
+        <PageHeader
+          title="Roles"
+          subtitle={
+            <span>
+              Roles for <span className="font-semibold">{contractLabel}</span>
+              {networkName && (
+                <>
+                  {' '}
+                  on <span className="font-medium">{networkName}</span>
+                </>
+              )}
+            </span>
+          }
+        />
+        <NoAdminState notes={capabilities?.notes} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 p-6">
       {/* Header */}
@@ -434,7 +460,9 @@ export function Roles() {
                 ownershipExpirationMetadata={ownershipExpirationMetadata}
                 adminExpirationMetadata={adminExpirationMetadata}
                 // Feature 016: Admin-related props
-                onTransferAdmin={handleTransferAdmin}
+                // SF-2 INV-20, INV-21 (D7): the two-step dialog only for two-step admins. A single
+                // admin gets no transfer in SF-2; SF-3 replaces this condition with its own rule.
+                onTransferAdmin={capabilities?.hasTwoStepAdmin ? handleTransferAdmin : undefined}
                 pendingAdminTransfer={pendingAdminTransfer}
                 adminState={adminState}
                 pendingAdminRecipientUrl={

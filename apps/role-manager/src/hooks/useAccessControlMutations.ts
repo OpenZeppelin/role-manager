@@ -35,6 +35,7 @@ import type {
 
 import type { RoleManagerRuntime } from '@/core/runtimeAdapter';
 
+import { ADMIN_UNREADABLE_MESSAGE } from '../constants/roles';
 import { invalidationMap, type MutationType } from './invalidationMap';
 import { queryKeys } from './queryKeys';
 import { useAccessControlService } from './useAccessControlService';
@@ -729,11 +730,18 @@ export interface AccessSnapshot {
     hasAccessControl: boolean;
     hasOwnable: boolean;
     hasEnumerableRoles?: boolean;
+    /** Present (true) only for a contract whose adapter reports a single admin (SF-2). */
+    hasSingleAdmin?: true;
   };
   roles: SnapshotRole[];
   ownership: {
     owner: string | null;
     pendingOwner?: string | null;
+  };
+  /** Present only when capabilities.hasSingleAdmin. Mirrors `ownership` (SF-2 INV-30). */
+  admin?: {
+    admin: string | null;
+    adminAddressKind?: 'account' | 'contract';
   };
   /** Embedded aliases for self-contained round-trip import/export. */
   aliases?: SnapshotAlias[];
@@ -856,6 +864,23 @@ export function useExportSnapshot(
         },
         ...(aliases?.length ? { aliases } : {}),
       };
+
+      // SF-2 INV-30: a single-admin contract's file carries the admin, or the export fails.
+      // Decided by this export's own capabilities read; other contracts' files are unchanged.
+      if (capabilities.hasSingleAdmin === true) {
+        if (!service.getAdminInfo) {
+          throw new Error(ADMIN_UNREADABLE_MESSAGE);
+        }
+        const adminInfo = await service.getAdminInfo(contractAddress);
+        if (!adminInfo) {
+          throw new Error(ADMIN_UNREADABLE_MESSAGE);
+        }
+        snapshot.capabilities.hasSingleAdmin = true;
+        snapshot.admin = {
+          admin: adminInfo.admin ?? null,
+          ...(adminInfo.adminAddressKind ? { adminAddressKind: adminInfo.adminAddressKind } : {}),
+        };
+      }
 
       const filename = generateFilename(contractAddress, customFilename);
       downloadJson(snapshot, filename);

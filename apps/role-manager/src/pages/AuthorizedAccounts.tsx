@@ -29,6 +29,7 @@ import {
   ManageRolesDialog,
   type AccountAction,
 } from '../components/AuthorizedAccounts';
+import { NoAdminState } from '../components/Shared/NoAdminState';
 import { PageEmptyState } from '../components/Shared/PageEmptyState';
 import { PageHeader } from '../components/Shared/PageHeader';
 import { useAuthorizedAccountsPageData, useContractDisplayName } from '../hooks';
@@ -57,7 +58,10 @@ export function AuthorizedAccounts() {
     setFilters,
     pagination,
     hasContractSelected,
+    capabilities,
     isSupported,
+    showNoAdminState, // SF-2: supported contract with nothing to manage
+    showRoleActions, // SF-2: no "Edit Roles" without roles or an owner
     isLoading,
     isRefreshing,
     hasError,
@@ -198,6 +202,23 @@ export function AuthorizedAccounts() {
     );
   }
 
+  // SF-2 INV-4, INV-5: no admin; the app's sentence, then the adapter's notes. No table.
+  if (showNoAdminState) {
+    return (
+      <div className="p-6 space-y-6">
+        <PageHeader
+          title="Authorized Accounts"
+          subtitle={
+            <span>
+              Accounts for <span className="font-bold text-foreground">{contractLabel}</span>
+            </span>
+          }
+        />
+        <NoAdminState notes={capabilities?.notes} />
+      </div>
+    );
+  }
+
   // Main content with real data
   return (
     <div className="p-6 space-y-6">
@@ -232,6 +253,7 @@ export function AuthorizedAccounts() {
         onAction={handleAction}
         onRoleClick={handleRoleClick}
         pagination={pagination}
+        showRoleActions={showRoleActions}
         toolbar={
           <AccountsFilterBar
             filters={filters}

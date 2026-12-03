@@ -10,6 +10,7 @@ import type { AccessControlCapabilities, NetworkConfig } from '@openzeppelin/ui-
 
 import type { RoleManagerRuntime } from '@/core/runtimeAdapter';
 
+import type { AccessModel } from '../utils/admin-role';
 import type { ContractRecord } from './contracts';
 
 // =============================================================================
@@ -118,6 +119,13 @@ export interface UseDashboardDataReturn {
   hasAccessControl: boolean;
   /** Whether contract supports Ownable */
   hasOwnable: boolean;
+  /**
+   * SF-2 INV-6: whether the Roles card shows a count:
+   * hasAccessControl, or an access model of 'single-admin' or 'none'. False without capabilities.
+   */
+  isRolesCountSupported: boolean;
+  /** SF-2: how the pages present the contract; null when capabilities are not loaded */
+  accessModel: AccessModel | null;
 
   /** Whether initial data is loading */
   isLoading: boolean;

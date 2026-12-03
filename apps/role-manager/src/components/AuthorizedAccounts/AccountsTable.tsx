@@ -39,6 +39,11 @@ export interface AccountsTableProps {
   pagination: PaginationControls;
   /** App-owned filters rendered inside the kit table frame */
   toolbar: React.ReactNode;
+  /**
+   * Whether rows offer "Edit Roles". Default true. false omits the column, header and cells,
+   * for a contract with no roles to grant (SF-2 INV-3, INV-20).
+   */
+  showRoleActions?: boolean;
 }
 
 export function AccountsTable({
@@ -51,6 +56,7 @@ export function AccountsTable({
   emptyState,
   pagination,
   toolbar,
+  showRoleActions = true,
 }: AccountsTableProps) {
   const { selectedNetwork } = useSelectedContract();
   const columns = useMemo(
@@ -135,11 +141,15 @@ export function AccountsTable({
       ] satisfies readonly DataTableColumn<AuthorizedAccountView>[],
     [connectedAddress, onAction, onRoleClick, selectedNetwork?.id]
   );
+  const visibleColumns = useMemo(
+    () => (showRoleActions ? columns : columns.filter((column) => column.id !== 'actions')),
+    [columns, showRoleActions]
+  );
 
   return (
     <DataTable
       aria-label="Authorized accounts"
-      columns={columns}
+      columns={visibleColumns}
       rows={accounts}
       getRowKey={(account) => account.id}
       toolbar={toolbar}

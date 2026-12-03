@@ -15,13 +15,15 @@ import { useCallback, useMemo, useState } from 'react';
 
 import type { RoleManagerRuntime } from '@/core/runtimeAdapter';
 
+import { ADMIN_UNREADABLE_MESSAGE } from '../constants';
 import type { UseDashboardDataReturn } from '../types/dashboard';
+import { buildAdminRole, getAccessModel, getSingleAdminAccount } from '../utils/admin-role';
 import { getUniqueAccountsCount } from '../utils/deduplication';
 import { generateSnapshotFilename } from '../utils/snapshot';
 import type { SnapshotAlias } from './useAccessControlMutations';
 import { useExportSnapshot } from './useAccessControlMutations';
 import { useContractCapabilities } from './useContractCapabilities';
-import { useContractOwnership } from './useContractData';
+import { useContractAdminInfo, useContractOwnership } from './useContractData';
 import { useContractRolesEnriched } from './useContractRolesEnriched';
 import { getAnalyticsNetworkContext, useRoleManagerAnalytics } from './useRoleManagerAnalytics';
 
@@ -101,12 +103,16 @@ export function useDashboardData(
   }, [trackSnapshotExported, runtime]);
 
   // Detect capabilities to gate ownership query (prevents errors on AccessControl-only contracts)
-  const { capabilities, isPending: capabilitiesPending } = useContractCapabilities(
-    runtime,
-    contractAddress,
-    isContractRegistered
-  );
+  const {
+    capabilities,
+    isPending: capabilitiesPending,
+    error: capabilitiesError,
+    refetch: capabilitiesRefetch,
+  } = useContractCapabilities(runtime, contractAddress, isContractRegistered);
   const hasOwnableCapability = capabilities?.hasOwnable ?? false;
+  // SF-2: the single admin counts as one role and one account (INV-6)
+  const hasSingleAdmin = capabilities?.hasSingleAdmin === true;
+  const accessModel = getAccessModel(capabilities);
 
   // Fetch enriched roles data for cross-page cache sharing.
   // After fetching, useContractRolesEnriched populates the basic roles cache via setQueryData,
@@ -142,6 +148,34 @@ export function useDashboardData(
     refetch: ownershipRefetch,
   } = useContractOwnership(runtime, contractAddress, isContractRegistered, hasOwnableCapability);
 
+  // SF-2: the single admin, from the one shared admin query (INV-10, INV-19)
+  const {
+    adminInfo,
+    isPending: adminQueryPending,
+    hasError: adminHasError,
+    errorMessage: adminErrorMessage,
+    canRetry: adminCanRetry,
+    refetch: adminRefetch,
+  } = useContractAdminInfo(runtime, contractAddress, isContractRegistered, hasSingleAdmin);
+  const adminPending = hasSingleAdmin && adminQueryPending;
+  // INV-28: settled with nothing is an error, not "no admin"
+  const adminUnreadable = hasSingleAdmin && !adminQueryPending && !adminHasError && !adminInfo;
+  const singleAdminError = hasSingleAdmin && (adminHasError || adminUnreadable);
+
+  // Admin role and account as the Roles and Authorized Accounts pages derive them (INV-6)
+  const hasSingleAdminRole = useMemo(
+    () => hasSingleAdmin && buildAdminRole({ capabilities, adminInfo }) !== null,
+    [hasSingleAdmin, capabilities, adminInfo]
+  );
+  const singleAdminAddress = useMemo(
+    () => getSingleAdminAccount(capabilities, adminInfo)?.address ?? null,
+    [capabilities, adminInfo]
+  );
+
+  // INV-27 (A4): no count while capabilities failed, or while a single admin is pending,
+  // failed or unreadable; the cards show loading or error instead of a false 0
+  const countsUnavailable = !!capabilitiesError || adminPending || singleAdminError;
+
   // Use isPending (not isLoading) from TanStack Query v5 for count guards.
   // isPending is true whenever no cached data exists — this covers all gaps:
   //   - query disabled (enabled: false, e.g. waiting for contract registration)
@@ -151,16 +185,39 @@ export function useDashboardData(
   // may still be initializing. Return null (loading skeleton) instead of showing 0.
   const rolesCount = useMemo(() => {
     if (!runtime || !contractAddress) return null;
-    if (rolesPending || rolesSettling) return null;
-    return roles.length;
-  }, [runtime, contractAddress, rolesPending, rolesSettling, roles.length]);
+    if (rolesPending || rolesSettling || countsUnavailable) return null;
+    return roles.length + (hasSingleAdminRole ? 1 : 0);
+  }, [
+    runtime,
+    contractAddress,
+    rolesPending,
+    rolesSettling,
+    countsUnavailable,
+    roles.length,
+    hasSingleAdminRole,
+  ]);
 
   // Compute unique accounts count using Set-based deduplication
+  // SF-2 INV-6, INV-12: the single admin is added once, matching role members ignoring case
   const uniqueAccountsCount = useMemo(() => {
     if (!runtime || !contractAddress) return null;
-    if (rolesPending || rolesSettling) return null;
-    return getUniqueAccountsCount(roles);
-  }, [runtime, contractAddress, rolesPending, rolesSettling, roles]);
+    if (rolesPending || rolesSettling || countsUnavailable) return null;
+    const roleMembersCount = getUniqueAccountsCount(roles);
+    if (singleAdminAddress === null) return roleMembersCount;
+    const adminKey = singleAdminAddress.toLowerCase();
+    const adminIsMember = roles.some((role) =>
+      role.members.some((member) => member.toLowerCase() === adminKey)
+    );
+    return roleMembersCount + (adminIsMember ? 0 : 1);
+  }, [
+    runtime,
+    contractAddress,
+    rolesPending,
+    rolesSettling,
+    countsUnavailable,
+    roles,
+    singleAdminAddress,
+  ]);
 
   // Determine capability flags from detected capabilities (more reliable than inference)
   const hasAccessControl = useMemo(() => {
@@ -171,6 +228,10 @@ export function useDashboardData(
     return hasOwnableCapability;
   }, [hasOwnableCapability]);
 
+  // SF-2 INV-6: single-admin and named no-admin contracts show their count, not "Not supported"
+  const isRolesCountSupported =
+    hasAccessControl || accessModel === 'single-admin' || accessModel === 'none';
+
   // Combined loading state using isPending from TanStack Query v5.
   // isPending is true whenever no cached data exists, covering all timing gaps:
   //   - query disabled (waiting for contract registration or adapter)
@@ -179,24 +240,40 @@ export function useDashboardData(
   // rolesSettling covers the gap where the query resolved with empty data but
   // the indexer is still initializing — keeps the loading skeleton visible.
   // Ownership is only expected to have data when the contract supports Ownable.
+  // SF-2 INV-29: a single admin keeps the cards loading until its read settles.
   const isLoading =
     capabilitiesPending ||
     rolesPending ||
     rolesSettling ||
-    (hasOwnableCapability && ownershipPending);
+    (hasOwnableCapability && ownershipPending) ||
+    adminPending;
 
   // Combined error state
-  const hasError = rolesHasError || ownershipHasError;
+  // SF-2 INV-27 (A4, confirmed 2026-12-03): a failed capabilities read is an error with retry
+  // for every contract. INV-28: so is a failed or unreadable single admin.
+  const hasError = rolesHasError || ownershipHasError || singleAdminError || !!capabilitiesError;
 
-  // Combined error message (prioritize roles error, then ownership)
+  // Combined error message (roles, then ownership, then admin, then capabilities)
   const errorMessage = useMemo(() => {
     if (rolesErrorMessage) return rolesErrorMessage;
     if (ownershipErrorMessage) return ownershipErrorMessage;
+    if (singleAdminError) return adminErrorMessage ?? ADMIN_UNREADABLE_MESSAGE;
+    if (capabilitiesError) return capabilitiesError.message;
     return null;
-  }, [rolesErrorMessage, ownershipErrorMessage]);
+  }, [
+    rolesErrorMessage,
+    ownershipErrorMessage,
+    singleAdminError,
+    adminErrorMessage,
+    capabilitiesError,
+  ]);
 
-  // Can retry if either can be retried
-  const canRetry = rolesCanRetry || ownershipCanRetry;
+  // Can retry if any can be retried
+  const canRetry =
+    rolesCanRetry ||
+    ownershipCanRetry ||
+    (singleAdminError && (adminUnreadable || adminCanRetry)) ||
+    !!capabilitiesError;
 
   // Combined refetch function - refetches applicable queries in parallel
   // Throws on error to allow caller to handle (e.g., show toast notification)
@@ -207,6 +284,14 @@ export function useDashboardData(
       // Only refetch ownership if the contract has Ownable capability
       if (hasOwnableCapability) {
         refetchPromises.push(ownershipRefetch());
+      }
+      // SF-2 INV-24: re-read the single admin with the rest
+      if (hasSingleAdmin) {
+        refetchPromises.push(adminRefetch());
+      }
+      // A4: a failed capabilities read is retried too
+      if (capabilitiesError) {
+        refetchPromises.push(capabilitiesRefetch());
       }
       const results = await Promise.allSettled(refetchPromises);
       // Check if any refetch failed and throw an aggregated error
@@ -224,7 +309,15 @@ export function useDashboardData(
     } finally {
       setIsRefreshing(false);
     }
-  }, [rolesRefetch, ownershipRefetch, hasOwnableCapability]);
+  }, [
+    rolesRefetch,
+    ownershipRefetch,
+    hasOwnableCapability,
+    adminRefetch,
+    hasSingleAdmin,
+    capabilitiesRefetch,
+    capabilitiesError,
+  ]);
 
   // Generate custom filename for snapshot export using truncated address and timestamp
   const snapshotFilename = useMemo(() => {
@@ -260,6 +353,8 @@ export function useDashboardData(
     uniqueAccountsCount,
     hasAccessControl,
     hasOwnable,
+    isRolesCountSupported,
+    accessModel,
 
     // State flags
     isLoading,
