@@ -4,8 +4,10 @@
  * App source must hold no contract-kind or ecosystem-specific text for this feature: the adapter
  * supplies it. This is the one copy of the word lists. SF-2 and SF-3 extend BANNED_TERMS (the
  * whole tree) and GENERIC_COPY_TERMS (the app's own generic sentences, SF-2 INV-17) here rather
- * than adding a second check.
- * (artifacts/001-sac-support/sf-1-sac-recognition/03-invariants.md)
+ * than adding a second check. SF-3 INV-14 runs GENERIC_COPY_TERMS over every string of
+ * constants/admin-transfer.ts (the one-step admin transfer copy).
+ * (artifacts/001-sac-support/sf-1-sac-recognition/03-invariants.md,
+ * artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -17,7 +19,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { AccountsEmptyState } from '../components/AuthorizedAccounts/AccountsEmptyState';
 import { ChangesEmptyState } from '../components/RoleChanges/ChangesEmptyState';
 import { RolesEmptyState } from '../components/Roles/RolesEmptyState';
+import * as adminTransferCopy from '../constants/admin-transfer';
 import {
+  ADMIN_ROLE_NAME,
   ADMIN_UNREADABLE_MESSAGE,
   NO_ADMIN_DESCRIPTION,
   NO_ADMIN_TITLE,
@@ -135,6 +139,11 @@ const GENERIC_COPY_TERMS: readonly BannedTerm[] = [
   { name: 'OpenZeppelin', pattern: /openzeppelin/i, addedBy: 'SF-2' },
   { name: 'AccessControl', pattern: /accesscontrol/i, addedBy: 'SF-2' },
   { name: 'Ownable', pattern: /ownable/i, addedBy: 'SF-2' },
+  { name: 'soroban', pattern: /soroban/i, addedBy: 'SF-3' },
+  { name: 'set_admin', pattern: /set_admin/i, addedBy: 'SF-3' },
+  { name: 'ledger', pattern: /ledger/i, addedBy: 'SF-3' },
+  { name: 'EVM (whole word)', pattern: /\bevm\b/i, addedBy: 'SF-3' },
+  { name: 'ethereum', pattern: /ethereum/i, addedBy: 'SF-3' },
 ];
 
 function findGenericCopyTerms(text: string): string[] {
@@ -200,5 +209,120 @@ describe('SF-2 INV-17: the app\u2019s generic copy holds no contract-specific wo
       'trustline',
     ]);
     expect(findBannedTerms('const xlmBalance = 1; // flexlm')).toEqual([]);
+  });
+});
+
+// =============================================================================
+// SF-3 INV-14: the one-step admin transfer copy
+// =============================================================================
+
+const SAMPLE_ADMIN_NAMES = ['Admin', 'Vault Keeper', 'Keeper of the Keys', '', '   '];
+
+/** Every string constants/admin-transfer.ts can put on screen, by export name. */
+function adminTransferStrings(): Record<string, string> {
+  const strings: Record<string, string> = {};
+  for (const [name, value] of Object.entries(adminTransferCopy)) {
+    if (typeof value === 'string') {
+      strings[name] = value;
+    } else if (typeof value === 'function') {
+      const render = value as (adminName: string) => string;
+      SAMPLE_ADMIN_NAMES.forEach((sample) => {
+        strings[`${name}(${JSON.stringify(sample)})`] = render(sample);
+      });
+    } else if (value !== null && typeof value === 'object') {
+      for (const [key, text] of Object.entries(value)) {
+        if (typeof text === 'string') strings[`${name}.${key}`] = text;
+      }
+    }
+  }
+  return strings;
+}
+
+describe('SF-3 INV-14: the one-step transfer copy is the app\u2019s, generic, and names no ecosystem', () => {
+  it('no string of constants/admin-transfer.ts holds a contract-specific word', () => {
+    const strings = adminTransferStrings();
+    // The walk really found the copy: titles, messages, both sentence builders
+    expect(Object.keys(strings).length).toBeGreaterThan(20);
+    expect(Object.keys(strings)).toEqual(
+      expect.arrayContaining([
+        'IMMEDIATE_ADMIN_TRANSFER_WARNING_TITLE',
+        'IMMEDIATE_TRANSFER_ACKNOWLEDGMENT_LABEL',
+        'ADMIN_TRANSFER_BLOCK_MESSAGES.not-admin',
+        'ADMIN_TRANSFER_UNCONFIRMED_MESSAGE',
+        'immediateAdminTransferWarning("Admin")',
+        'adminTransferSuccessDescription("Admin")',
+      ])
+    );
+    const violations = Object.entries(strings).flatMap(([name, value]) =>
+      findGenericCopyTerms(value).map((term) => `${name}: ${term}`)
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it('no string is empty', () => {
+    for (const [name, value] of Object.entries(adminTransferStrings())) {
+      expect(value.trim().length, name).toBeGreaterThan(0);
+    }
+  });
+
+  it.each([
+    ['an adapter name', 'Vault Keeper', 'Vault Keeper'],
+    ['a name with spaces around it', '  Asset Admin  ', 'Asset Admin'],
+    ['a blank name', '', ADMIN_ROLE_NAME],
+    ['a whitespace name', '   ', ADMIN_ROLE_NAME],
+    ['a very long name', 'K'.repeat(300), 'K'.repeat(300)],
+    ['a markup-looking name', '<b>Admin</b>', '<b>Admin</b>'],
+  ])(
+    'the warning says immediate, nobody accepts, cannot be cancelled or reversed, for %s',
+    (_, adminName, shown) => {
+      const title = adminTransferCopy.IMMEDIATE_ADMIN_TRANSFER_WARNING_TITLE;
+      const body = adminTransferCopy.immediateAdminTransferWarning(adminName);
+      expect(title).toMatch(/immediate/i);
+      expect(title).toMatch(/cannot be undone/i);
+      expect(body).toContain(`becomes the ${shown} as soon as`);
+      expect(body).toMatch(/nobody has to accept/i);
+      expect(body).toMatch(/cannot be cancelled or reversed/i);
+      expect(body).toMatch(/lost for good/i);
+      expect(adminTransferCopy.adminTransferSuccessDescription(adminName)).toContain(shown);
+    }
+  );
+
+  it('a non-string admin name falls back to the app\u2019s generic name and cannot remove the warning', () => {
+    const notStrings: unknown[] = [null, undefined, 0, {}, [], () => 'x'];
+    for (const value of notStrings) {
+      const body = adminTransferCopy.immediateAdminTransferWarning(value as string);
+      expect(body).toContain(`becomes the ${ADMIN_ROLE_NAME} as soon as`);
+      expect(body).toMatch(/cannot be cancelled or reversed/i);
+      expect(adminTransferCopy.adminTransferSuccessDescription(value as string)).toContain(
+        ADMIN_ROLE_NAME
+      );
+    }
+  });
+
+  it('the unconfirmed copy says neither failed nor transferred', () => {
+    const text = `${adminTransferCopy.ADMIN_TRANSFER_UNCONFIRMED_TITLE} ${adminTransferCopy.ADMIN_TRANSFER_UNCONFIRMED_MESSAGE}`;
+    expect(text).toMatch(/submitted/i);
+    expect(text).toMatch(/not confirm|could not confirm/i);
+    expect(text).not.toMatch(/failed/i);
+    expect(text).not.toMatch(/admin transferred|was transferred|succe/i);
+  });
+
+  it('the confirming copy does not say the admin was transferred', () => {
+    const text = `${adminTransferCopy.ADMIN_TRANSFER_CONFIRMING_TITLE} ${adminTransferCopy.ADMIN_TRANSFER_CONFIRMING_DESCRIPTION}`;
+    expect(text).toMatch(/submitted/i);
+    expect(text).not.toMatch(/transferred|succe/i);
+  });
+
+  it('the matcher catches the SF-3 additions', () => {
+    expect(findGenericCopyTerms('Enter the expiration ledger for set_admin on Soroban')).toEqual([
+      'soroban',
+      'set_admin',
+      'ledger',
+    ]);
+    expect(findGenericCopyTerms('an EVM or Ethereum contract')).toEqual([
+      'EVM (whole word)',
+      'ethereum',
+    ]);
+    expect(findGenericCopyTerms('This transfer is immediate and cannot be undone')).toEqual([]);
   });
 });

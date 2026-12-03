@@ -4,6 +4,11 @@
  * access-control service.
  * INV-1, 3, 4, 5, 6, 7, 18, 20, 21, 27, 28, 31; scenarios #1 to #5, #8, #9.
  * (artifacts/001-sac-support/sf-2-sac-admin-views/03-invariants.md)
+ *
+ * INV-20 and INV-21 are tested as SF-3 revised them: Transfer Admin is the one write control a
+ * single-admin contract may show, and only when the adapter reports a one-step transfer.
+ * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md, Existing Invariants,
+ * Modified)
  */
 import 'fake-indexeddb/auto';
 
@@ -32,6 +37,7 @@ import {
   TWO_STEP_ADMIN_CAPABILITIES,
   type MockServiceSetup,
 } from '../../__tests__/fixtures/admin-views';
+import { ADMIN_TRANSFER_BLOCK_MESSAGES } from '../../constants/admin-transfer';
 import { NO_ADMIN_DESCRIPTION, NO_ADMIN_TITLE } from '../../constants/roles';
 import { AuthorizedAccounts } from '../AuthorizedAccounts';
 import { Dashboard } from '../Dashboard';
@@ -162,11 +168,50 @@ describe('Roles page', () => {
     expect(screen.queryByText(NO_ADMIN_TITLE)).toBeNull();
   });
 
+  /** A single admin the adapter reports no transfer for (SF-3 revision of INV-20). */
+  const SINGLE_ADMIN_NO_TRANSFER = caps({ hasSingleAdmin: true });
+
+  it.each([
+    [
+      'single admin without a one-step transfer, exact case',
+      SINGLE_ADMIN_NO_TRANSFER,
+      CONTRACT_ADMIN,
+    ],
+    [
+      'single admin without a one-step transfer, other case',
+      SINGLE_ADMIN_NO_TRANSFER,
+      CONTRACT_ADMIN.toLowerCase(),
+    ],
+    ['named no-admin', NAMED_NO_ADMIN_CAPABILITIES, CONTRACT_ADMIN],
+  ])(
+    'INV-20 (revised by SF-3): %s, with the admin’s own wallet no write control exists, and pressing every button sends nothing',
+    async (_, capabilities, wallet) => {
+      h.wallet = { address: wallet, isConnected: true };
+      const { mock } = renderPage('roles', { capabilities, adminInfo: ISSUED_ADMIN_INFO });
+      if (capabilities === NAMED_NO_ADMIN_CAPABILITIES) {
+        await waitFor(() => expect(screen.getByText(NO_ADMIN_TITLE)).toBeInTheDocument());
+      } else {
+        await waitForRolesContent();
+        expect(screen.getByLabelText('This is your account')).toBeInTheDocument();
+      }
+
+      expect(writeButtons()).toEqual([]);
+      for (const button of screen.queryAllByRole('button')) {
+        fireEvent.keyDown(button, { key: 'Enter' });
+        fireEvent.click(button);
+      }
+      expect(screen.queryByRole('dialog', { name: /transfer/i })).toBeNull();
+      expect(mock.transferAdminRole).not.toHaveBeenCalled();
+      expect(mock.grantRole).not.toHaveBeenCalled();
+      expect(mock.revokeRole).not.toHaveBeenCalled();
+    }
+  );
+
   it.each([
     ['exact case', CONTRACT_ADMIN],
     ['other case', CONTRACT_ADMIN.toLowerCase()],
   ])(
-    'INV-20: with the admin’s own wallet (%s) no write control exists, and pressing every button sends nothing',
+    'INV-20 (revised by SF-3): one-step transfer, the admin’s own wallet (%s): Transfer Admin is the only write control, and pressing every button without ticking sends nothing',
     async (_, wallet) => {
       h.wallet = { address: wallet, isConnected: true };
       const { mock } = renderPage('roles', {
@@ -176,12 +221,15 @@ describe('Roles page', () => {
       await waitForRolesContent();
 
       expect(screen.getByLabelText('This is your account')).toBeInTheDocument();
-      expect(writeButtons()).toEqual([]);
-      for (const button of screen.queryAllByRole('button')) {
-        fireEvent.keyDown(button, { key: 'Enter' });
-        fireEvent.click(button);
+      expect(writeButtons().map((b) => b.getAttribute('aria-label'))).toEqual(['Transfer Admin']);
+
+      // Tab through the page pressing Enter on everything; the dialog this opens is included
+      for (let pass = 0; pass < 2; pass++) {
+        for (const button of screen.queryAllByRole('button')) {
+          fireEvent.keyDown(button, { key: 'Enter' });
+          fireEvent.click(button);
+        }
       }
-      expect(screen.queryByRole('dialog', { name: /transfer/i })).toBeNull();
       expect(mock.transferAdminRole).not.toHaveBeenCalled();
       expect(mock.grantRole).not.toHaveBeenCalled();
       expect(mock.revokeRole).not.toHaveBeenCalled();
@@ -196,37 +244,101 @@ describe('Roles page', () => {
     render(<Roles />, { wrapper: pageWrapper('/roles?role=CONTRACT_ADMIN') });
     await waitForRolesContent();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(writeButtons()).toEqual([]);
+    expect(writeButtons().map((b) => b.getAttribute('aria-label'))).toEqual(['Transfer Admin']);
+    expect(mock.transferAdminRole).not.toHaveBeenCalled();
   });
 
-  const transferMatrix: Array<[string, AccessControlCapabilities, boolean, boolean]> = [
-    ['two-step, admin wallet', TWO_STEP_ADMIN_CAPABILITIES, true, true],
-    ['two-step, other wallet', TWO_STEP_ADMIN_CAPABILITIES, false, false],
-    ['single admin, admin wallet', ISSUED_ASSET_CAPABILITIES, true, false],
-    ['single admin, other wallet', ISSUED_ASSET_CAPABILITIES, false, false],
+  /** What the admin role's member row offers (SF-3 INV-3). */
+  type Offered =
+    | { control: 'none' }
+    | { control: 'two-step' }
+    | { control: 'one-step-enabled' }
+    | { control: 'one-step-disabled'; reason: string };
+
+  const TWO_STEP_AND_SINGLE = caps({ ...TWO_STEP_ADMIN_CAPABILITIES, hasSingleAdmin: true });
+  const TWO_STEP_AND_ONE_STEP = caps({
+    ...TWO_STEP_ADMIN_CAPABILITIES,
+    hasOneStepAdminTransfer: true,
+  });
+  const UNSUPPORTED = ADMIN_TRANSFER_BLOCK_MESSAGES.unsupported;
+
+  const transferMatrix: Array<[string, AccessControlCapabilities, boolean, Offered]> = [
+    ['two-step, admin wallet', TWO_STEP_ADMIN_CAPABILITIES, true, { control: 'two-step' }],
+    ['two-step, other wallet', TWO_STEP_ADMIN_CAPABILITIES, false, { control: 'none' }],
     [
-      'both flags, admin wallet',
-      caps({ ...TWO_STEP_ADMIN_CAPABILITIES, hasSingleAdmin: true }),
+      'single admin with one-step transfer, admin wallet',
+      ISSUED_ASSET_CAPABILITIES,
       true,
-      true,
+      { control: 'one-step-enabled' },
     ],
     [
-      'both flags, other wallet',
-      caps({ ...TWO_STEP_ADMIN_CAPABILITIES, hasSingleAdmin: true }),
+      'single admin with one-step transfer, other wallet',
+      ISSUED_ASSET_CAPABILITIES,
       false,
+      { control: 'one-step-disabled', reason: ADMIN_TRANSFER_BLOCK_MESSAGES['admin-is-contract'] },
+    ],
+    [
+      'single admin, no transfer, admin wallet',
+      SINGLE_ADMIN_NO_TRANSFER,
+      true,
+      { control: 'none' },
+    ],
+    [
+      'single admin, no transfer, other wallet',
+      SINGLE_ADMIN_NO_TRANSFER,
       false,
+      { control: 'none' },
+    ],
+    [
+      'two-step and one-step flags, admin wallet',
+      TWO_STEP_AND_ONE_STEP,
+      true,
+      { control: 'one-step-disabled', reason: UNSUPPORTED },
+    ],
+    [
+      'two-step and one-step flags, other wallet',
+      TWO_STEP_AND_ONE_STEP,
+      false,
+      { control: 'one-step-disabled', reason: UNSUPPORTED },
+    ],
+    [
+      'two-step and single-admin flags, admin wallet',
+      TWO_STEP_AND_SINGLE,
+      true,
+      { control: 'two-step' },
+    ],
+    [
+      'two-step and single-admin flags, other wallet',
+      TWO_STEP_AND_SINGLE,
+      false,
+      { control: 'none' },
     ],
   ];
 
   it.each(transferMatrix)(
-    'INV-21: %s → Transfer Admin offered: %s',
+    'INV-21 (revised by SF-3): %s → %o',
     async (_, capabilities, walletIsAdmin, offered) => {
       h.wallet = { address: walletIsAdmin ? CONTRACT_ADMIN : OTHER_ADMIN, isConnected: true };
       renderPage('roles', { capabilities, roles: [], adminInfo: ISSUED_ADMIN_INFO });
       await waitForRolesContent();
       // The admin role is first and selected on load
-      const button = screen.queryByRole('button', { name: 'Transfer Admin Role' });
-      expect(button !== null).toBe(offered);
+      const twoStep = screen.queryByRole('button', { name: 'Transfer Admin Role' });
+      const oneStep = screen.queryByRole('button', { name: 'Transfer Admin' });
+
+      expect(twoStep !== null).toBe(offered.control === 'two-step');
+      expect(oneStep !== null).toBe(offered.control.startsWith('one-step'));
+      if (offered.control === 'two-step') {
+        expect(twoStep).toBeEnabled();
+        expect(twoStep).not.toHaveAccessibleDescription();
+      }
+      if (offered.control === 'one-step-enabled') {
+        expect(oneStep).toBeEnabled();
+        expect(oneStep).not.toHaveAccessibleDescription();
+      }
+      if (offered.control === 'one-step-disabled') {
+        expect(oneStep).toBeDisabled();
+        expect(oneStep).toHaveAccessibleDescription(offered.reason);
+      }
     }
   );
 
