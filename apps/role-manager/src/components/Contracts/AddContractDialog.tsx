@@ -4,7 +4,7 @@
  *
  * Modal dialog for adding a new contract record.
  * Loads schema and validates Access Control capabilities BEFORE saving.
- * Only saves contracts that support AccessControl or Ownable interfaces.
+ * Only saves contracts that pass the support gate (`isContractSupported`).
  */
 
 import { toast } from 'sonner';
@@ -67,7 +67,8 @@ const DIALOG_TITLES: Record<DialogStep, string> = {
  * 1. User fills out form (ecosystem, network, name, contract definition)
  * 2. User clicks "Add" -> attempts to load schema via RPC
  * 3. Detect access control capabilities
- * 4. Validate contract is supported (has AccessControl OR Ownable)
+ * 4. Validate contract is supported (`isContractSupported`: AccessControl, Ownable, a single
+ *    admin, or a contract type the adapter names)
  * 5. If valid -> save contract with schema -> show success
  * 6. If unsupported -> show unsupported error (contract NOT saved)
  * 7. If schema fails -> show error with retry option (contract NOT saved)

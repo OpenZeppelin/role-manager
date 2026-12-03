@@ -8,7 +8,7 @@ import {
 import type { AccessControlCapabilities, NetworkConfig } from '@openzeppelin/ui-types';
 import { cn } from '@openzeppelin/ui-utils';
 
-import { CONTRACT_FEATURES, CONTRACT_TYPES, resolveCapabilities } from '../../constants';
+import { CAPABILITY_BADGE_CLASS_NAME, resolveCapabilityBadges } from '../../constants';
 import { FeatureBadge } from '../Shared/FeatureBadge';
 import { ResolvedAddressDisplay } from '../Shared/ResolvedAddressDisplay';
 
@@ -36,8 +36,7 @@ export function ContractInfoCard({
   explorerUrl,
   className,
 }: ContractInfoCardProps) {
-  const typeBadges = resolveCapabilities(capabilities, CONTRACT_TYPES);
-  const featureBadges = resolveCapabilities(capabilities, CONTRACT_FEATURES);
+  const { typeBadges, featureBadges } = resolveCapabilityBadges(capabilities);
 
   return (
     <Card className={cn('w-full shadow-none', className)}>
@@ -58,12 +57,19 @@ export function ContractInfoCard({
           />
         </div>
 
-        <div className="flex justify-between items-center">
-          <span className="text-sm font-semibold text-slate-900">Contract Type</span>
-          <div className="flex items-center gap-1.5">
+        <div className="flex justify-between items-start gap-4">
+          <span className="text-sm font-semibold text-slate-900 pt-0.5 shrink-0">
+            Contract Type
+          </span>
+          <div className="flex min-w-0 flex-wrap justify-end gap-1.5">
             {typeBadges.length > 0 ? (
               typeBadges.map(({ label, variant, description }) => (
-                <FeatureBadge key={label} variant={variant} tooltip={description}>
+                <FeatureBadge
+                  key={label}
+                  variant={variant}
+                  tooltip={description}
+                  className={CAPABILITY_BADGE_CLASS_NAME}
+                >
                   {label}
                 </FeatureBadge>
               ))
@@ -74,11 +80,18 @@ export function ContractInfoCard({
         </div>
 
         {featureBadges.length > 0 && (
-          <div className="flex justify-between items-start">
-            <span className="text-sm font-semibold text-slate-900 pt-0.5">Contract Features</span>
-            <div className="flex flex-wrap justify-end gap-1.5">
+          <div className="flex justify-between items-start gap-4">
+            <span className="text-sm font-semibold text-slate-900 pt-0.5 shrink-0">
+              Contract Features
+            </span>
+            <div className="flex min-w-0 flex-wrap justify-end gap-1.5">
               {featureBadges.map(({ label, variant, description }) => (
-                <FeatureBadge key={label} variant={variant} tooltip={description}>
+                <FeatureBadge
+                  key={label}
+                  variant={variant}
+                  tooltip={description}
+                  className={CAPABILITY_BADGE_CLASS_NAME}
+                >
                   {label}
                 </FeatureBadge>
               ))}

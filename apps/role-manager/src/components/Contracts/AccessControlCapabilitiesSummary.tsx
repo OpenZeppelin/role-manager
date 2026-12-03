@@ -7,7 +7,7 @@
 
 import type { AccessControlCapabilities } from '@openzeppelin/ui-types';
 
-import { CONTRACT_FEATURES, CONTRACT_TYPES, resolveCapabilities } from '../../constants';
+import { CAPABILITY_BADGE_CLASS_NAME, resolveCapabilityBadges } from '../../constants';
 import { FeatureBadge } from '../Shared/FeatureBadge';
 
 interface AccessControlCapabilitiesSummaryProps {
@@ -44,9 +44,11 @@ export function AccessControlCapabilitiesSummary({
   headerText = 'Access Control Features',
   showNotes = true,
 }: AccessControlCapabilitiesSummaryProps): React.ReactElement {
+  // Type badges first, then features (INV-2). Keys carry the row: a label may be in both.
+  const { typeBadges, featureBadges } = resolveCapabilityBadges(capabilities);
   const allBadges = [
-    ...resolveCapabilities(capabilities, CONTRACT_TYPES),
-    ...resolveCapabilities(capabilities, CONTRACT_FEATURES),
+    ...typeBadges.map((badge) => ({ ...badge, key: `type:${badge.label}` })),
+    ...featureBadges.map((badge) => ({ ...badge, key: `feature:${badge.label}` })),
   ];
 
   return (
@@ -60,8 +62,13 @@ export function AccessControlCapabilitiesSummary({
       {/* Display feature badges if there are any */}
       {allBadges.length > 0 ? (
         <div className="mb-3 flex flex-wrap gap-2">
-          {allBadges.map(({ label, variant, description }) => (
-            <FeatureBadge key={label} variant={variant} tooltip={description}>
+          {allBadges.map(({ key, label, variant, description }) => (
+            <FeatureBadge
+              key={key}
+              variant={variant}
+              tooltip={description}
+              className={CAPABILITY_BADGE_CLASS_NAME}
+            >
               {label}
             </FeatureBadge>
           ))}
