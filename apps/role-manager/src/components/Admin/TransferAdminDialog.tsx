@@ -27,7 +27,7 @@
  * One-step admin transfer: with `transferMode="one-step"` the dialog says the
  * transfer is immediate and cannot be undone, asks for no expiration, requires an
  * acknowledgment of the exact address, and reports success only once the contract shows the
- * new admin. Two-step mode renders and behaves as before.
+ * new admin. The success screen shows the transaction id when there is one. Two-step mode renders and behaves as before.
  */
 
 import { AlertCircle } from 'lucide-react';
@@ -286,6 +286,8 @@ export function TransferAdminDialog({
   // depends on transferAction, and every address shown is the one that was sent.
   // =============================================================================
 
+  const transactionUrl = transactionId ? createGetTransactionUrl(runtime)(transactionId) : null;
+
   const renderOneStepContent = () => {
     switch (step) {
       case 'pending':
@@ -317,6 +319,7 @@ export function TransferAdminDialog({
               className="pb-0"
             />
             <FullAddress address={submittedAdmin} />
+            <TransactionIdBlock transactionId={transactionId} transactionUrl={transactionUrl} />
             {/* Stays until the user closes it; no timer */}
             <div className="flex justify-end">
               <Button onClick={() => handleClose(false)}>Done</Button>
@@ -329,9 +332,7 @@ export function TransferAdminDialog({
           return (
             <UnconfirmedTransferState
               transactionId={transactionId}
-              transactionUrl={
-                transactionId ? createGetTransactionUrl(runtime)(transactionId) : null
-              }
+              transactionUrl={transactionUrl}
               onClose={() => handleClose(false)}
             />
           );
@@ -688,6 +689,37 @@ function FullAddress({ address }: { address: string | null }) {
 }
 
 /**
+ * The submitted transaction's id, linked when the runtime has an explorer URL for it. Renders
+ * nothing without an id, so no screen shows "null" or an empty block.
+ */
+function TransactionIdBlock({
+  transactionId,
+  transactionUrl,
+}: {
+  transactionId: string | null;
+  transactionUrl: string | null;
+}) {
+  if (!transactionId) return null;
+  return (
+    <div className="rounded-lg border p-3">
+      <p className="text-xs text-muted-foreground">{ADMIN_TRANSFER_TRANSACTION_LABEL}</p>
+      {transactionUrl ? (
+        <a
+          href={transactionUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-1 block font-mono text-sm break-all text-blue-600 underline"
+        >
+          {transactionId}
+        </a>
+      ) : (
+        <p className="mt-1 font-mono text-sm break-all">{transactionId}</p>
+      )}
+    </div>
+  );
+}
+
+/**
  * The transaction was submitted but the contract's admin was not seen to change. Says neither
  * that the transfer failed nor that it succeeded, and offers no retry.
  */
@@ -708,23 +740,7 @@ function UnconfirmedTransferState({
         <AlertDescription>{ADMIN_TRANSFER_UNCONFIRMED_MESSAGE}</AlertDescription>
       </Alert>
 
-      {transactionId && (
-        <div className="rounded-lg border p-3">
-          <p className="text-xs text-muted-foreground">{ADMIN_TRANSFER_TRANSACTION_LABEL}</p>
-          {transactionUrl ? (
-            <a
-              href={transactionUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-1 block font-mono text-sm break-all text-blue-600 underline"
-            >
-              {transactionId}
-            </a>
-          ) : (
-            <p className="mt-1 font-mono text-sm break-all">{transactionId}</p>
-          )}
-        </div>
-      )}
+      <TransactionIdBlock transactionId={transactionId} transactionUrl={transactionUrl} />
 
       <div className="flex justify-end">
         <Button variant="ghost" onClick={onClose} aria-label="Close dialog">

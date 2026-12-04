@@ -611,6 +611,50 @@ describe('after submission, each step shows one screen that says only what is kn
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
   });
 
+  it('success: the transaction id as text when the runtime has no explorer URL', async () => {
+    const { update } = setup();
+    await fillAndTick();
+    submitForm();
+    await screen.findByText(ADMIN_TRANSFER_CONFIRMING_TITLE);
+    update({ currentAdmin: NEW_ADMIN });
+    await screen.findByText(ADMIN_TRANSFER_SUCCESS_TITLE);
+
+    expect(screen.getByText(ADMIN_TRANSFER_TRANSACTION_LABEL)).toBeInTheDocument();
+    expect(screen.getByText('tx-1')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('success with an explorer: the id is a link built by the runtime, opened safely', async () => {
+    const txHash = '6e67ba1d9645bf7c3dd75c20652dd4ed568a9b7c565067fd37542c92204ea9dc';
+    const { mock, update } = setup({ txUrl: (id) => `https://explorer.example/tx/${id}` });
+    mock.transferAdminRole.mockResolvedValueOnce({ id: txHash });
+    await fillAndTick();
+    submitForm();
+    await screen.findByText(ADMIN_TRANSFER_CONFIRMING_TITLE);
+    update({ currentAdmin: NEW_ADMIN });
+    await screen.findByText(ADMIN_TRANSFER_SUCCESS_TITLE);
+
+    const link = screen.getByRole('link', { name: txHash });
+    expect(link).toHaveAttribute('href', `https://explorer.example/tx/${txHash}`);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('success without a transaction id: no id block, and no "null" or "undefined" on screen', async () => {
+    const { mock, update } = setup({ txUrl: (id) => `https://explorer.example/tx/${id}` });
+    mock.transferAdminRole.mockResolvedValueOnce({});
+    await fillAndTick();
+    submitForm();
+    await screen.findByText(ADMIN_TRANSFER_CONFIRMING_TITLE);
+    update({ currentAdmin: NEW_ADMIN });
+    await screen.findByText(ADMIN_TRANSFER_SUCCESS_TITLE);
+
+    expect(screen.queryByText(ADMIN_TRANSFER_TRANSACTION_LABEL)).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(mainDialog().textContent).not.toMatch(/null|undefined/);
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+  });
+
   it.each<[string, AdminTransferAction | undefined]>([
     ['disabled / not-admin', blockedAction('not-admin')],
     ['hidden', { kind: 'hidden' }],
