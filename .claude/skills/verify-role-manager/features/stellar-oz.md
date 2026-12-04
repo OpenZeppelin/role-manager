@@ -66,5 +66,6 @@ Run `verify.sh drive stellar-oz`. `--contract` is ignored.
   journey BLOCKED, not FAIL.
 - It should pass on a revision without SAC support too. That is the point of a regression journey:
   run it on base and on the change and compare.
-- The Roles page's Security Notice mentions Owner privileges on every contract. That is expected
-  here, since this contract has an owner.
+- The Roles page's Security Notice mentions Owner privileges only for a contract with an owner
+  (`hasOwnable`). This contract has one, so the paragraph is expected here. On a base revision
+  before that change it shows on every contract.

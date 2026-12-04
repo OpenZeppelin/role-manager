@@ -827,6 +827,15 @@ describe('INV-23: closing is guarded while a transaction is out, and closing res
     return within(mainDialog()).getByRole('button', { name: 'Close' });
   }
 
+  /** A primary-button press outside the dialog: Radix dismisses on the click that follows. */
+  function clickOutside(): void {
+    fireEvent.pointerDown(document.body, { button: 0 });
+    fireEvent.mouseDown(document.body, { button: 0 });
+    fireEvent.pointerUp(document.body, { button: 0 });
+    fireEvent.mouseUp(document.body, { button: 0 });
+    fireEvent.click(document.body, { button: 0 });
+  }
+
   it.each([
     ['pending', reachPending, ADMIN_TRANSFER_PENDING_TITLE],
     ['confirming', reachConfirming, ADMIN_TRANSFER_CONFIRMING_TITLE],
@@ -847,6 +856,33 @@ describe('INV-23: closing is guarded while a transaction is out, and closing res
     expect(screen.getByText(title)).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
   });
+
+  // SF-3 OQ-8: a click outside the dialog is a close request through `onOpenChange`, so it
+  // prompts like the close button does.
+  it.each([
+    ['pending', reachPending, ADMIN_TRANSFER_PENDING_TITLE],
+    ['confirming', reachConfirming, ADMIN_TRANSFER_CONFIRMING_TITLE],
+  ])(
+    '%s: a click outside the dialog asks first, and the prompt decides',
+    async (_, reach, title) => {
+      const { onOpenChange } = await reach();
+
+      clickOutside();
+      expect(await screen.findByText('Transaction In Progress')).toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(screen.getByText(title)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Go back to transaction' }));
+      await waitFor(() => expect(screen.queryByText('Transaction In Progress')).toBeNull());
+      expect(screen.getByText(title)).toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      clickOutside();
+      fireEvent.click(await screen.findByRole('button', { name: 'Close dialog anyway' }));
+      expect(onOpenChange).toHaveBeenCalledTimes(1);
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    }
+  );
 
   it('confirming the close resets everything: a reopened dialog is an empty, unticked form', async () => {
     const { onOpenChange, update, mock } = await reachConfirming();

@@ -539,6 +539,7 @@ export function Roles() {
             ? { name: singleAdminText.name, description: singleAdminText.description }
             : undefined
         }
+        hasOwnable={capabilities?.hasOwnable === true}
       />
 
       {/* Phase 6: Edit Role Dialog */}

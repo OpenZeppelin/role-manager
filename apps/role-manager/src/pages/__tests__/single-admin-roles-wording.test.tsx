@@ -2,7 +2,9 @@
  * SF-2 (sac-admin-views), review punch-list: on the Roles page of a contract whose only access
  * model is a single admin, nothing speaks of an owner, the Security Notice names the admin with
  * the adapter's text, and the adapter-named role offers no Edit. Every other contract keeps
- * today's notice and Edit button (INV-13). Keyed off capabilities and labels only (INV-16).
+ * today's Edit button (INV-13), and its notice shows the Owner privileges paragraph only when
+ * the contract has `hasOwnable` (decision 2026-12-03, SF-2 OQ-5). Keyed off capabilities and
+ * labels only (INV-16).
  * (artifacts/001-sac-support/sf-2-sac-admin-views/06-review-fixes.md)
  */
 import 'fake-indexeddb/auto';
@@ -217,12 +219,31 @@ it('adapter text in the Security Notice is rendered as text (INV-18)', async () 
 });
 
 // =============================================================================
-// Every other contract: today's notice and Edit button (INV-13)
+// Every other contract: today's Edit button (INV-13); the Owner privileges paragraph only for a
+// contract with an owner (decision 2026-12-03, SF-2 OQ-5)
 // =============================================================================
 
-describe('Roles page of a standard contract is unchanged', () => {
-  const STANDARD_SHAPES: Array<[string, MockServiceSetup]> = [
+const ROLE_ASSIGNMENTS_SENTENCE =
+  'All role assignments and revocations require an on-chain transaction and must be confirmed ' +
+  'in your connected wallet. These actions cannot be undone without another transaction.';
+const OWNER_PRIVILEGES_SENTENCE =
+  'The Owner role has full control over this contract, including the ability to transfer ' +
+  'ownership and manage all other roles. Transfer ownership with caution.';
+
+describe('Roles page of a standard contract', () => {
+  const OWNABLE_SHAPES: Array<[string, MockServiceSetup]> = [
     ['Ownable', { capabilities: OWNABLE_ONLY_CAPABILITIES, ownership: { owner: OWNER } }],
+    [
+      'AccessControl and Ownable',
+      {
+        capabilities: caps({ ...ACCESS_CONTROL_CAPABILITIES, hasOwnable: true }),
+        roles: TWO_ENUMERATED_ROLES,
+        ownership: { owner: OWNER },
+      },
+    ],
+  ];
+
+  const NOT_OWNABLE_SHAPES: Array<[string, MockServiceSetup]> = [
     ['AccessControl', { capabilities: ACCESS_CONTROL_CAPABILITIES, roles: TWO_ENUMERATED_ROLES }],
     [
       'two-step admin',
@@ -242,15 +263,31 @@ describe('Roles page of a standard contract is unchanged', () => {
     ],
   ];
 
-  it.each(STANDARD_SHAPES)('%s: the owner notice and the Edit button', async (_, setup) => {
-    renderRoles(setup);
-    await waitForRolesContent();
+  it.each(OWNABLE_SHAPES)(
+    '%s: today’s notice, Owner privileges included, and the Edit button',
+    async (_, setup) => {
+      renderRoles(setup);
+      await waitForRolesContent();
 
-    const notice = securityNotice();
-    expect(within(notice).getByText('Owner privileges:')).toBeInTheDocument();
-    expect(notice.textContent).toContain(
-      'All role assignments and revocations require an on-chain transaction'
-    );
-    expect(screen.getByRole('button', { name: 'Edit role' })).toBeInTheDocument();
-  });
+      const notice = securityNotice();
+      expect(within(notice).getByText('Owner privileges:')).toBeInTheDocument();
+      expect(notice.textContent).toBe(
+        `Security Notice${ROLE_ASSIGNMENTS_SENTENCE}Owner privileges: ${OWNER_PRIVILEGES_SENTENCE}`
+      );
+      expect(screen.getByRole('button', { name: 'Edit role' })).toBeInTheDocument();
+    }
+  );
+
+  it.each(NOT_OWNABLE_SHAPES)(
+    '%s: the role-assignments notice without Owner privileges, and the Edit button',
+    async (_, setup) => {
+      renderRoles(setup);
+      await waitForRolesContent();
+
+      const notice = securityNotice();
+      expect(notice.textContent).toBe(`Security Notice${ROLE_ASSIGNMENTS_SENTENCE}`);
+      expect(notice.textContent).not.toMatch(/owner/i);
+      expect(screen.getByRole('button', { name: 'Edit role' })).toBeInTheDocument();
+    }
+  );
 });
