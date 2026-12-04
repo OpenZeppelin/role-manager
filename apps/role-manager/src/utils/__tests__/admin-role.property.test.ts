@@ -1,8 +1,7 @@
 /**
- * SF-2 (sac-admin-views): property tests for utils/admin-role.ts (fast-check).
- * INV-5 (one state), INV-11 (at most one member, equal to the admin), INV-15 (total, pure),
- * INV-27 (no-admin only in its two allowed cases).
- * (artifacts/001-sac-support/sf-2-sac-admin-views/03-invariants.md)
+ * Property tests for utils/admin-role.ts (fast-check).
+ * Covers: one state, at most one member, equal to the admin, total, pure,
+ * Covers: no-admin only in its two allowed cases.
  */
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -63,11 +62,11 @@ function isNonBlankString(v: unknown): v is string {
   return typeof v === 'string' && v.trim().length > 0;
 }
 
-describe('INV-5: a settled, error-free single-admin contract has the admin xor the no-admin state', () => {
+describe('a settled, error-free single-admin contract has the admin xor the no-admin state', () => {
   it('buildAdminRole !== null is the negation of deriveNoAdminState; the account follows the role', () => {
     fc.assert(
       fc.property(capabilitiesArb, adminInfoArb, (capabilities, adminInfo) => {
-        // Settled and error-free: a null result is an error (INV-28), so it is excluded here
+        // Settled and error-free: a null result is an error, so it is excluded here
         fc.pre(getAccessModel(capabilities) === 'single-admin' && adminInfo !== null);
         const hasRole = buildAdminRole({ capabilities, adminInfo }) !== null;
         const noAdmin = deriveNoAdminState({
@@ -85,7 +84,7 @@ describe('INV-5: a settled, error-free single-admin contract has the admin xor t
   });
 });
 
-describe('INV-11: at most one member, strictly equal to adminInfo.admin', () => {
+describe('at most one member, strictly equal to adminInfo.admin', () => {
   it('holds for any input', () => {
     fc.assert(
       fc.property(capabilitiesArb, adminInfoArb, (capabilities, adminInfo) => {
@@ -105,7 +104,7 @@ describe('INV-11: at most one member, strictly equal to adminInfo.admin', () => 
   });
 });
 
-describe('INV-15: total, deterministic, non-mutating', () => {
+describe('total, deterministic, non-mutating', () => {
   it('never throws, never mutates, and repeats deep-equal', () => {
     fc.assert(
       fc.property(capabilitiesArb, adminInfoArb, fc.option(fc.string()), (c, info, custom) => {
@@ -133,7 +132,7 @@ describe('INV-15: total, deterministic, non-mutating', () => {
   });
 });
 
-describe('INV-27: deriveNoAdminState is true only in its two allowed cases', () => {
+describe('deriveNoAdminState is true only in its two allowed cases', () => {
   it('none, or single-admin settled without error to an object with no admin', () => {
     fc.assert(
       fc.property(

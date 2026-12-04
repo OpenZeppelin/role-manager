@@ -1,11 +1,10 @@
 /**
- * SF-2 (sac-admin-views), review punch-list: on the Roles page of a contract whose only access
+ * On the Roles page of a contract whose only access
  * model is a single admin, nothing speaks of an owner, the Security Notice names the admin with
  * the adapter's text, and the adapter-named role offers no Edit. Every other contract keeps
- * today's Edit button (INV-13), and its notice shows the Owner privileges paragraph only when
- * the contract has `hasOwnable` (decision 2026-12-03, SF-2 OQ-5). Keyed off capabilities and
- * labels only (INV-16).
- * (artifacts/001-sac-support/sf-2-sac-admin-views/06-review-fixes.md)
+ * today's Edit button, and its notice shows the Owner privileges paragraph only when
+ * the contract has `hasOwnable` (decision 2026-12-03). Keyed off capabilities and
+ * labels only.
  */
 import 'fake-indexeddb/auto';
 
@@ -132,7 +131,7 @@ afterEach(() => {
 // Single-admin contracts
 // =============================================================================
 
-/** Same capabilities and admin, two ecosystems: the page may not differ (INV-16). */
+/** Same capabilities and admin, two ecosystems: the page may not differ. */
 const NETWORKS = [
   ['default network', undefined],
   ['another ecosystem’s network', EVM_SEPOLIA],
@@ -203,7 +202,7 @@ describe.each(NETWORKS)('Roles page of a single-admin contract (%s)', (_, networ
   });
 });
 
-it('adapter text in the Security Notice is rendered as text (INV-18)', async () => {
+it('adapter text in the Security Notice is rendered as text', async () => {
   const markup = '<img src=x onerror=alert(1)>';
   const { container } = renderRoles({
     capabilities: caps({
@@ -219,8 +218,8 @@ it('adapter text in the Security Notice is rendered as text (INV-18)', async () 
 });
 
 // =============================================================================
-// Every other contract: today's Edit button (INV-13); the Owner privileges paragraph only for a
-// contract with an owner (decision 2026-12-03, SF-2 OQ-5)
+// Every other contract: today's Edit button; the Owner privileges paragraph only for a
+// contract with an owner (decision 2026-12-03)
 // =============================================================================
 
 const ROLE_ASSIGNMENTS_SENTENCE =

@@ -1,10 +1,8 @@
 /**
- * SF-1 sac-recognition: the Add Contract flow after capabilities resolve.
+ * The Add Contract flow after capabilities resolve.
  *
  * The form, the runtime, the schema loader, the access-control service and storage are mocked;
- * the dialog, the gate (`isContractSupported`) and every result state are real. Every test
- * names the invariant it verifies (artifacts/001-sac-support/sf-1-sac-recognition/
- * 03-invariants.md).
+ * the dialog, the gate (`isContractSupported`) and every result state are real.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -139,7 +137,7 @@ beforeEach(() => {
   mocks.saveAlias.mockResolvedValue(undefined);
 });
 
-describe('AddContractDialog — supported shapes (INV-17, INV-18)', () => {
+describe('AddContractDialog — supported shapes', () => {
   it('issued asset ends at "Contract Added", shows the adapter badges, saves once unchanged', async () => {
     setup(ISSUED_ASSET_CAPABILITIES);
     expect(await title('Contract Added')).toBeInTheDocument();
@@ -155,7 +153,7 @@ describe('AddContractDialog — supported shapes (INV-17, INV-18)', () => {
     expect(input.capabilities.labels).toEqual(ISSUED_ASSET_CAPABILITIES.labels);
   });
 
-  it('named-no-admin (INV-7) ends at "Contract Added" with the type badge and the note, saved', async () => {
+  it('named-no-admin ends at "Contract Added" with the type badge and the note, saved', async () => {
     setup(NAMED_NO_ADMIN_CAPABILITIES);
     expect(await title('Contract Added')).toBeInTheDocument();
     expect(screen.getByText('Stellar Asset Contract')).toBeInTheDocument();
@@ -166,7 +164,7 @@ describe('AddContractDialog — supported shapes (INV-17, INV-18)', () => {
     );
   });
 
-  it('existing Ownable contract still ends at "Contract Added" (INV-11)', async () => {
+  it('existing Ownable contract still ends at "Contract Added"', async () => {
     setup(caps({ hasOwnable: true }));
     expect(await title('Contract Added')).toBeInTheDocument();
     expect(screen.getByText('Ownable')).toBeInTheDocument();
@@ -174,7 +172,7 @@ describe('AddContractDialog — supported shapes (INV-17, INV-18)', () => {
   });
 });
 
-describe('AddContractDialog — rejected shapes (INV-17, INV-18)', () => {
+describe('AddContractDialog — rejected shapes', () => {
   it('nothing detected ends at "Contract Not Supported" and saves nothing', async () => {
     setup(NOTHING_DETECTED_CAPABILITIES);
     expect(await title('Contract Not Supported')).toBeInTheDocument();
@@ -182,7 +180,7 @@ describe('AddContractDialog — rejected shapes (INV-17, INV-18)', () => {
     expect(mocks.addOrUpdateWithSchema).not.toHaveBeenCalled();
   });
 
-  it('scenario #6: every flag false and no contractType ends unsupported, even with features', async () => {
+  it('every flag false and no contractType ends unsupported, even with features', async () => {
     setup(
       caps({ hasOneStepAdminTransfer: true, labels: { features: ['One-Step Admin Transfer'] } })
     );
@@ -200,7 +198,7 @@ describe('AddContractDialog — rejected shapes (INV-17, INV-18)', () => {
   });
 });
 
-describe('AddContractDialog — ecosystem agnostic (INV-14, scenario #5, SC-008)', () => {
+describe('AddContractDialog — ecosystem agnostic', () => {
   it('another ecosystem’s single-admin contract is accepted and shows its own label', async () => {
     setup(OTHER_ECOSYSTEM_CAPABILITIES, EVM_SEPOLIA);
     expect(await title('Contract Added')).toBeInTheDocument();
@@ -225,7 +223,7 @@ describe('AddContractDialog — ecosystem agnostic (INV-14, scenario #5, SC-008)
   });
 });
 
-describe('AddContractDialog — a failed read is never "not supported" (INV-22)', () => {
+describe('AddContractDialog — a failed read is never "not supported"', () => {
   it('getCapabilities rejects → error step with retry, nothing saved', async () => {
     setup(new Error('RPC unavailable'));
     expect(await title('Failed to Load Contract')).toBeInTheDocument();

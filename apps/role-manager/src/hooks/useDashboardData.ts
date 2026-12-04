@@ -115,7 +115,7 @@ export function useDashboardData(
     refetch: capabilitiesRefetch,
   } = useContractCapabilities(runtime, contractAddress, isContractRegistered);
   const hasOwnableCapability = capabilities?.hasOwnable ?? false;
-  // SF-2: the single admin counts as one role and one account (INV-6)
+  // The single admin counts as one role and one account
   const hasSingleAdmin = capabilities?.hasSingleAdmin === true;
   const accessModel = getAccessModel(capabilities);
 
@@ -131,7 +131,7 @@ export function useDashboardData(
     canRetry: rolesCanRetry,
     refetch: rolesRefetch,
   } = useContractRolesEnriched(runtime, contractAddress, isContractRegistered, {
-    // SF-2: single-admin and no-admin contracts have no enumerated roles by design, so an empty
+    // Single-admin and no-admin contracts have no enumerated roles by design, so an empty
     // list is final; skip the settle poll that would keep the cards loading ~10 s. Standard
     // contracts, and any contract whose capabilities are not loaded yet, settle as before.
     settleWhenEmpty: !hasNoEnumeratedRolesByDesign(accessModel),
@@ -158,7 +158,7 @@ export function useDashboardData(
     refetch: ownershipRefetch,
   } = useContractOwnership(runtime, contractAddress, isContractRegistered, hasOwnableCapability);
 
-  // SF-2: the single admin, from the one shared admin query (INV-10, INV-19)
+  // The single admin, from the one shared admin query
   const {
     adminInfo,
     isPending: adminQueryPending,
@@ -168,11 +168,11 @@ export function useDashboardData(
     refetch: adminRefetch,
   } = useContractAdminInfo(runtime, contractAddress, isContractRegistered, hasSingleAdmin);
   const adminPending = hasSingleAdmin && adminQueryPending;
-  // INV-28: settled with nothing is an error, not "no admin"
+  // Settled with nothing is an error, not "no admin"
   const adminUnreadable = hasSingleAdmin && !adminQueryPending && !adminHasError && !adminInfo;
   const singleAdminError = hasSingleAdmin && (adminHasError || adminUnreadable);
 
-  // Admin role and account as the Roles and Authorized Accounts pages derive them (INV-6)
+  // Admin role and account as the Roles and Authorized Accounts pages derive them
   const hasSingleAdminRole = useMemo(
     () => hasSingleAdmin && buildAdminRole({ capabilities, adminInfo }) !== null,
     [hasSingleAdmin, capabilities, adminInfo]
@@ -182,7 +182,7 @@ export function useDashboardData(
     [capabilities, adminInfo]
   );
 
-  // INV-27 (A4): no count while capabilities failed, or while a single admin is pending,
+  // No count while capabilities failed, or while a single admin is pending,
   // failed or unreadable; the cards show loading or error instead of a false 0
   const countsUnavailable = !!capabilitiesError || adminPending || singleAdminError;
 
@@ -208,7 +208,7 @@ export function useDashboardData(
   ]);
 
   // Compute unique accounts count using Set-based deduplication
-  // SF-2 INV-6, INV-12: the single admin is added once, matching role members ignoring case
+  // The single admin is added once, matching role members ignoring case
   const uniqueAccountsCount = useMemo(() => {
     if (!runtime || !contractAddress) return null;
     if (rolesPending || rolesSettling || countsUnavailable) return null;
@@ -238,7 +238,7 @@ export function useDashboardData(
     return hasOwnableCapability;
   }, [hasOwnableCapability]);
 
-  // SF-2 INV-6: single-admin and named no-admin contracts show their count, not "Not supported"
+  // Single-admin and named no-admin contracts show their count, not "Not supported"
   const isRolesCountSupported =
     hasAccessControl || accessModel === 'single-admin' || accessModel === 'none';
 
@@ -250,7 +250,7 @@ export function useDashboardData(
   // rolesSettling covers the gap where the query resolved with empty data but
   // the indexer is still initializing — keeps the loading skeleton visible.
   // Ownership is only expected to have data when the contract supports Ownable.
-  // SF-2 INV-29: a single admin keeps the cards loading until its read settles.
+  // A single admin keeps the cards loading until its read settles.
   const isLoading =
     capabilitiesPending ||
     rolesPending ||
@@ -259,8 +259,8 @@ export function useDashboardData(
     adminPending;
 
   // Combined error state
-  // SF-2 INV-27 (A4, confirmed 2026-12-03): a failed capabilities read is an error with retry
-  // for every contract. INV-28: so is a failed or unreadable single admin.
+  // A failed capabilities read is an error with retry for every contract. So is a failed or
+  // unreadable single admin.
   const hasError = rolesHasError || ownershipHasError || singleAdminError || !!capabilitiesError;
 
   // Combined error message (roles, then ownership, then admin, then capabilities)
@@ -295,11 +295,11 @@ export function useDashboardData(
       if (hasOwnableCapability) {
         refetchPromises.push(ownershipRefetch());
       }
-      // SF-2 INV-24: re-read the single admin with the rest
+      // Re-read the single admin with the rest
       if (hasSingleAdmin) {
         refetchPromises.push(adminRefetch());
       }
-      // A4: a failed capabilities read is retried too
+      // A failed capabilities read is retried too
       if (capabilitiesError) {
         refetchPromises.push(capabilitiesRefetch());
       }

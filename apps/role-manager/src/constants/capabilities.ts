@@ -97,7 +97,7 @@ export const ONE_STEP_ADMIN_TRANSFER_FALLBACK_FEATURE: CapabilityDescriptor = {
 
 /**
  * Lets a capability badge wrap onto several lines. Adapter labels have no length limit and the
- * app never shortens them, so a long one must wrap rather than overflow its card (INV-20).
+ * app never shortens them, so a long one must wrap rather than overflow its card.
  */
 export const CAPABILITY_BADGE_CLASS_NAME = 'whitespace-normal break-words';
 
@@ -125,7 +125,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * `labels` as a plain record, or null. Saved contract records and adapter bugs can hold values
- * that do not match the declared type, so every label read goes through here (INV-12).
+ * that do not match the declared type, so every label read goes through here.
  */
 function readLabels(
   capabilities: AccessControlCapabilities | null | undefined
@@ -138,14 +138,13 @@ function readLabels(
  * The adapter's contract-type label, trimmed, or null when absent, not a string, or blank.
  *
  * This is the only place the app reads `labels.contractType`. The support gate and the type
- * badge row both go through it, so they cannot disagree about whether a contract is named
- * (INV-10).
+ * badge row both go through it, so they cannot disagree about whether a contract is named.
  */
 export function getAdapterContractType(
   capabilities: AccessControlCapabilities | null | undefined
 ): string | null {
   const contractType = readLabels(capabilities)?.contractType;
-  if (typeof contractType !== 'string') return null; // INV-12
+  if (typeof contractType !== 'string') return null;
   const trimmed = contractType.trim();
   return trimmed === '' ? null : trimmed;
 }
@@ -155,13 +154,13 @@ export function getAdapterContractType(
  *
  * Returns null when the adapter sent no `labels.features` list (the generic fallback may
  * apply), and an empty list when it sent an empty or all-blank list (the adapter chose to show
- * no feature badges, so no fallback either; INV-4).
+ * no feature badges, so no fallback either).
  */
 export function getAdapterFeatureLabels(
   capabilities: AccessControlCapabilities | null | undefined
 ): readonly string[] | null {
   const features = readLabels(capabilities)?.features;
-  if (!Array.isArray(features)) return null; // INV-12
+  if (!Array.isArray(features)) return null;
   return features
     .filter((entry: unknown): entry is string => typeof entry === 'string')
     .map((entry) => entry.trim())
@@ -176,7 +175,7 @@ function adapterBadge(label: string, variant: FeatureBadgeVariant): CapabilityBa
   return { label, variant, source: 'adapter' };
 }
 
-/** Keep the first badge for each label, compared trimmed and ignoring case (INV-5). */
+/** Keep the first badge for each label, compared trimmed and ignoring case. */
 function dedupeByLabel(badges: readonly CapabilityBadge[]): CapabilityBadge[] {
   const seen = new Set<string>();
   return badges.filter((badge) => {
@@ -189,7 +188,7 @@ function dedupeByLabel(badges: readonly CapabilityBadge[]): CapabilityBadge[] {
 
 /**
  * Resolve both badge rows from the adapter's capabilities. Pure and total: it never throws and
- * never reads the network, ecosystem or address (INV-14, INV-19).
+ * never reads the network, ecosystem or address.
  *
  * Type row: the adapter's contract type, or the single-admin fallback when `hasSingleAdmin` is
  * true and the adapter named nothing; then the app's flag-keyed `CONTRACT_TYPES`.
@@ -199,7 +198,7 @@ function dedupeByLabel(badges: readonly CapabilityBadge[]): CapabilityBadge[] {
  * adapter sent no list.
  *
  * For capabilities without the ui-types 3.7.0 fields the rows equal today's
- * `resolveCapabilities` output (INV-11).
+ * `resolveCapabilities` output.
  */
 export function resolveCapabilityBadges(
   capabilities: AccessControlCapabilities | null | undefined
@@ -209,20 +208,20 @@ export function resolveCapabilityBadges(
   const typeBadges: CapabilityBadge[] = [];
   const contractType = getAdapterContractType(capabilities);
   if (contractType !== null) {
-    typeBadges.push(adapterBadge(contractType, ADAPTER_TYPE_BADGE_VARIANT)); // INV-1
+    typeBadges.push(adapterBadge(contractType, ADAPTER_TYPE_BADGE_VARIANT));
   } else if (capabilities.hasSingleAdmin === true) {
-    typeBadges.push(appBadge(SINGLE_ADMIN_FALLBACK_TYPE)); // INV-4
+    typeBadges.push(appBadge(SINGLE_ADMIN_FALLBACK_TYPE));
   }
-  typeBadges.push(...resolveCapabilities(capabilities, CONTRACT_TYPES).map(appBadge)); // INV-3
+  typeBadges.push(...resolveCapabilities(capabilities, CONTRACT_TYPES).map(appBadge));
 
   const featureBadges = resolveCapabilities(capabilities, CONTRACT_FEATURES).map(appBadge);
   const featureLabels = getAdapterFeatureLabels(capabilities);
   if (featureLabels !== null) {
     featureBadges.push(
-      ...featureLabels.map((label) => adapterBadge(label, ADAPTER_FEATURE_BADGE_VARIANT)) // INV-2
+      ...featureLabels.map((label) => adapterBadge(label, ADAPTER_FEATURE_BADGE_VARIANT))
     );
   } else if (capabilities.hasOneStepAdminTransfer === true) {
-    featureBadges.push(appBadge(ONE_STEP_ADMIN_TRANSFER_FALLBACK_FEATURE)); // INV-4
+    featureBadges.push(appBadge(ONE_STEP_ADMIN_TRANSFER_FALLBACK_FEATURE));
   }
 
   return { typeBadges: dedupeByLabel(typeBadges), featureBadges: dedupeByLabel(featureBadges) };

@@ -238,7 +238,7 @@ profile is not yours.
   admin from Soroban RPC; if either cannot be reached the journey is BLOCKED (exit 3). On a revision
   without SAC support they FAIL at "Contract Not Supported", the expected base result. More in
   [features/sac.md](features/sac.md) (Gotchas), including why Docker mode waits for published
-  packages while the app uses local preview tarballs. `stellar-oz` warms Soroban testnet RPC and the
+  packages. `stellar-oz` warms Soroban testnet RPC and the
   Stellar testnet indexer instead, because it reads history.
 - **Network menu names need `exact: true`.** "Sepolia testnet" is also a substring of "Arbitrum Sepolia
   testnet" and five more.

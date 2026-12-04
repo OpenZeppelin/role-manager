@@ -5,7 +5,7 @@ before SAC support. The contract is the adapters' indexer-integration fixture: t
 two-step AccessControl with role enumeration. The adapter reports those interfaces as badges, the
 read pages list the owner, the contract admin and the enumerated roles with their members, and Role
 Changes lists history from the Stellar indexer. Nothing on these pages may show SAC text. The
-journey guards SC-006: SAC support leaves existing Stellar contracts unchanged.
+journey guards one rule: SAC support leaves existing Stellar contracts unchanged.
 
 ## Sub-features
 

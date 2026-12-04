@@ -1,9 +1,8 @@
 /**
- * SF-3 (sac-admin-transfer): source checks that no runtime test can make.
- * INV-8 (the mode and the action are derived in one place), INV-13 (no SF-3 code reads the
- * ecosystem or an address format), INV-15 (no outside string reaches the DOM as markup).
- * The word lists for the copy live in ecosystem-agnostic-source.test.ts (INV-14).
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
+ * Source checks that no runtime test can make.
+ * Covers: the mode and the action are derived in one place, no admin transfer code reads the
+ * ecosystem or an address format, no outside string reaches the DOM as markup.
+ * The word lists for the copy live in ecosystem-agnostic-source.test.ts.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -13,8 +12,8 @@ import { describe, expect, it } from 'vitest';
 // A string, not `new URL(...)`: the DOM test environment replaces the global URL class.
 const SRC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Every file SF-3 added or edited (04-code-draft.md, Modules). */
-const SF3_FILES = [
+/** Every file the one-step admin transfer added or edited. */
+const ADMIN_TRANSFER_FILES = [
   'utils/admin-transfer.ts',
   'constants/admin-transfer.ts',
   'components/Shared/ImmediateTransferAcknowledgment.tsx',
@@ -54,7 +53,7 @@ function filesCalling(functionName: string): string[] {
     .sort();
 }
 
-describe('INV-8: one derivation of the transfer mode and the action', () => {
+describe('one derivation of the transfer mode and the action', () => {
   it.each(['getAdminTransferMode', 'getAdminTransferAction'])(
     '%s is called from useRolesPageData.ts only',
     (name) => {
@@ -91,18 +90,18 @@ describe('INV-8: one derivation of the transfer mode and the action', () => {
   });
 });
 
-describe('INV-13: no SF-3 code decides by ecosystem or address format', () => {
+describe('no admin transfer code decides by ecosystem or address format', () => {
   const ECOSYSTEM_READ = /\.ecosystem\b|\becosystem\s*[=!]==/g;
 
   it('the rules, the copy, the acknowledgment, the button, the row, the hook and the page hook never read the ecosystem', () => {
-    for (const file of SF3_FILES) {
+    for (const file of ADMIN_TRANSFER_FILES) {
       if (file === 'components/Admin/TransferAdminDialog.tsx') continue;
       expect(code(file).match(ECOSYSTEM_READ), file).toBeNull();
     }
   });
 
   it('the dialog reads the ecosystem only to look up the address field’s placeholder', () => {
-    // Known and reported (05-tests.md, Dev Notes): the one-step form copies the two-step form's
+    // Known: the one-step form copies the two-step form's
     // placeholder lookup. It picks an example string for an empty input; it does not decide
     // whether or how a transfer is offered. Any other read fails this test.
     const lines = code('components/Admin/TransferAdminDialog.tsx')
@@ -116,8 +115,8 @@ describe('INV-13: no SF-3 code decides by ecosystem or address format', () => {
     }
   });
 
-  it('no SF-3 file tests an address prefix or length, or compares a label’s content', () => {
-    for (const file of SF3_FILES) {
+  it('no admin transfer file tests an address prefix or length, or compares a label’s content', () => {
+    for (const file of ADMIN_TRANSFER_FILES) {
       const source = code(file);
       expect(source, file).not.toMatch(/startsWith\(\s*['"](0x|G|C)['"]/);
       expect(source, file).not.toMatch(/\.length\s*[=!]==?\s*(40|42|56)\b/);
@@ -135,9 +134,9 @@ describe('INV-13: no SF-3 code decides by ecosystem or address format', () => {
   });
 });
 
-describe('INV-15: outside strings reach the DOM as text only', () => {
-  it('no SF-3 file uses dangerouslySetInnerHTML or innerHTML', () => {
-    for (const file of SF3_FILES) {
+describe('outside strings reach the DOM as text only', () => {
+  it('no admin transfer file uses dangerouslySetInnerHTML or innerHTML', () => {
+    for (const file of ADMIN_TRANSFER_FILES) {
       expect(code(file), file).not.toMatch(/dangerouslySetInnerHTML|innerHTML/);
     }
   });

@@ -1,10 +1,9 @@
 /**
- * SF-2 (sac-admin-views), review punch-list: the downloaded snapshot carries what the adapter
+ * The downloaded snapshot carries what the adapter
  * reported. The admin block is the adapter's AdminInfo (ui-types `AccessSnapshot.admin`), with
  * its `state`; the single-admin capability fields and labels are written as given; and a
  * contract the adapter names with nothing to manage is written as `admin: { admin: null }`
- * instead of leaving the admin out. Keyed off capabilities only (INV-16).
- * (artifacts/001-sac-support/sf-2-sac-admin-views/06-review-fixes.md)
+ * instead of leaving the admin out. Keyed off capabilities only.
  */
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -165,7 +164,7 @@ describe('the capability fields are written as the adapter reported them', () =>
     }
   });
 
-  it('labels are JSON string values, markup included (INV-18)', async () => {
+  it('labels are JSON string values, markup included', async () => {
     const markup = '<img src=x onerror=alert(1)>';
     const { json } = await exportFile({
       capabilities: caps({ hasSingleAdmin: true, labels: { adminName: markup } }),
@@ -174,7 +173,7 @@ describe('the capability fields are written as the adapter reported them', () =>
   });
 });
 
-describe('contracts whose adapter states none of the new fields are unchanged (INV-13)', () => {
+describe('contracts whose adapter states none of the new fields are unchanged', () => {
   it.each<[string, AccessControlCapabilities]>([
     ['Ownable', OWNABLE_ONLY_CAPABILITIES],
     ['AccessControl', ACCESS_CONTROL_CAPABILITIES],

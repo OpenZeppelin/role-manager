@@ -1,14 +1,10 @@
 /**
- * SF-2 (sac-admin-views): the Roles, Authorized Accounts, Dashboard and Role Changes pages for
+ * The Roles, Authorized Accounts, Dashboard and Role Changes pages for
  * single-admin and no-admin contracts, rendered with their real hooks over a mocked
  * access-control service.
- * INV-1, 3, 4, 5, 6, 7, 18, 20, 21, 27, 28, 31; scenarios #1 to #5, #8, #9.
- * (artifacts/001-sac-support/sf-2-sac-admin-views/03-invariants.md)
  *
- * INV-20 and INV-21 are tested as SF-3 revised them: Transfer Admin is the one write control a
- * single-admin contract may show, and only when the adapter reports a one-step transfer.
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md, Existing Invariants,
- * Modified)
+ * Transfer Admin is the one write control a single-admin contract may show, and only when the
+ * adapter reports a one-step transfer.
  */
 import 'fake-indexeddb/auto';
 
@@ -156,7 +152,7 @@ afterEach(() => {
 // =============================================================================
 
 describe('Roles page', () => {
-  it('scenario #1 (INV-1): one role, the adapter’s name, the admin as its only member, no Assign or Revoke', async () => {
+  it('one role, the adapter’s name, the admin as its only member, no Assign or Revoke', async () => {
     renderPage('roles', { capabilities: ISSUED_ASSET_CAPABILITIES, adminInfo: ISSUED_ADMIN_INFO });
     await waitForRolesContent();
 
@@ -168,7 +164,7 @@ describe('Roles page', () => {
     expect(screen.queryByText(NO_ADMIN_TITLE)).toBeNull();
   });
 
-  /** A single admin the adapter reports no transfer for (SF-3 revision of INV-20). */
+  /** A single admin the adapter reports no transfer for. */
   const SINGLE_ADMIN_NO_TRANSFER = caps({ hasSingleAdmin: true });
 
   it.each([
@@ -184,7 +180,7 @@ describe('Roles page', () => {
     ],
     ['named no-admin', NAMED_NO_ADMIN_CAPABILITIES, CONTRACT_ADMIN],
   ])(
-    'INV-20 (revised by SF-3): %s, with the admin’s own wallet no write control exists, and pressing every button sends nothing',
+    '%s, with the admin’s own wallet no write control exists, and pressing every button sends nothing',
     async (_, capabilities, wallet) => {
       h.wallet = { address: wallet, isConnected: true };
       const { mock } = renderPage('roles', { capabilities, adminInfo: ISSUED_ADMIN_INFO });
@@ -211,7 +207,7 @@ describe('Roles page', () => {
     ['exact case', CONTRACT_ADMIN],
     ['other case', CONTRACT_ADMIN.toLowerCase()],
   ])(
-    'INV-20 (revised by SF-3): one-step transfer, the admin’s own wallet (%s): Transfer Admin is the only write control, and pressing every button without ticking sends nothing',
+    'one-step transfer, the admin’s own wallet (%s): Transfer Admin is the only write control, and pressing every button without ticking sends nothing',
     async (_, wallet) => {
       h.wallet = { address: wallet, isConnected: true };
       const { mock } = renderPage('roles', {
@@ -236,7 +232,7 @@ describe('Roles page', () => {
     }
   );
 
-  it('INV-20: ?role=CONTRACT_ADMIN selects the role and opens nothing', async () => {
+  it('?role=CONTRACT_ADMIN selects the role and opens nothing', async () => {
     const mock = createMockService({ capabilities: ISSUED_ASSET_CAPABILITIES });
     const runtime = createRuntime(mock.service);
     h.selected = selectedContractState(runtime);
@@ -248,7 +244,7 @@ describe('Roles page', () => {
     expect(mock.transferAdminRole).not.toHaveBeenCalled();
   });
 
-  /** What the admin role's member row offers (SF-3 INV-3). */
+  /** What the admin role's member row offers. */
   type Offered =
     | { control: 'none' }
     | { control: 'two-step' }
@@ -315,34 +311,31 @@ describe('Roles page', () => {
     ],
   ];
 
-  it.each(transferMatrix)(
-    'INV-21 (revised by SF-3): %s → %o',
-    async (_, capabilities, walletIsAdmin, offered) => {
-      h.wallet = { address: walletIsAdmin ? CONTRACT_ADMIN : OTHER_ADMIN, isConnected: true };
-      renderPage('roles', { capabilities, roles: [], adminInfo: ISSUED_ADMIN_INFO });
-      await waitForRolesContent();
-      // The admin role is first and selected on load
-      const twoStep = screen.queryByRole('button', { name: 'Transfer Admin Role' });
-      const oneStep = screen.queryByRole('button', { name: 'Transfer Admin' });
+  it.each(transferMatrix)('%s → %o', async (_, capabilities, walletIsAdmin, offered) => {
+    h.wallet = { address: walletIsAdmin ? CONTRACT_ADMIN : OTHER_ADMIN, isConnected: true };
+    renderPage('roles', { capabilities, roles: [], adminInfo: ISSUED_ADMIN_INFO });
+    await waitForRolesContent();
+    // The admin role is first and selected on load
+    const twoStep = screen.queryByRole('button', { name: 'Transfer Admin Role' });
+    const oneStep = screen.queryByRole('button', { name: 'Transfer Admin' });
 
-      expect(twoStep !== null).toBe(offered.control === 'two-step');
-      expect(oneStep !== null).toBe(offered.control.startsWith('one-step'));
-      if (offered.control === 'two-step') {
-        expect(twoStep).toBeEnabled();
-        expect(twoStep).not.toHaveAccessibleDescription();
-      }
-      if (offered.control === 'one-step-enabled') {
-        expect(oneStep).toBeEnabled();
-        expect(oneStep).not.toHaveAccessibleDescription();
-      }
-      if (offered.control === 'one-step-disabled') {
-        expect(oneStep).toBeDisabled();
-        expect(oneStep).toHaveAccessibleDescription(offered.reason);
-      }
+    expect(twoStep !== null).toBe(offered.control === 'two-step');
+    expect(oneStep !== null).toBe(offered.control.startsWith('one-step'));
+    if (offered.control === 'two-step') {
+      expect(twoStep).toBeEnabled();
+      expect(twoStep).not.toHaveAccessibleDescription();
     }
-  );
+    if (offered.control === 'one-step-enabled') {
+      expect(oneStep).toBeEnabled();
+      expect(oneStep).not.toHaveAccessibleDescription();
+    }
+    if (offered.control === 'one-step-disabled') {
+      expect(oneStep).toBeDisabled();
+      expect(oneStep).toHaveAccessibleDescription(offered.reason);
+    }
+  });
 
-  it('scenario #3 (INV-4, INV-5): the named no-admin state with the adapter’s note, and nothing else', async () => {
+  it('the named no-admin state with the adapter’s note, and nothing else', async () => {
     renderPage('roles', { capabilities: NAMED_NO_ADMIN_CAPABILITIES });
     await waitFor(() => expect(screen.getByText(NO_ADMIN_TITLE)).toBeInTheDocument());
 
@@ -355,7 +348,7 @@ describe('Roles page', () => {
     expect(writeButtons()).toEqual([]);
   });
 
-  it('scenario #5 (INV-27, INV-28): a failed admin read is the error state with Retry, not no-admin', async () => {
+  it('a failed admin read is the error state with Retry, not no-admin', async () => {
     renderPage('roles', {
       capabilities: ISSUED_ASSET_CAPABILITIES,
       adminInfo: async () => {
@@ -369,7 +362,7 @@ describe('Roles page', () => {
     expect(screen.queryByText(/Assigned Accounts/)).toBeNull();
   });
 
-  it('INV-29: while the admin read is pending the page is loading, never the no-admin state', async () => {
+  it('while the admin read is pending the page is loading, never the no-admin state', async () => {
     const { mock } = renderPage('roles', {
       capabilities: ISSUED_ASSET_CAPABILITIES,
       adminInfo: () => never(),
@@ -379,7 +372,7 @@ describe('Roles page', () => {
     expect(screen.queryByText(/Assigned Accounts/)).toBeNull();
   });
 
-  it('INV-7: an adapter-sent pending state shows no pending transfer and no Accept', async () => {
+  it('an adapter-sent pending state shows no pending transfer and no Accept', async () => {
     h.wallet = { address: OTHER_ADMIN, isConnected: true };
     renderPage('roles', {
       capabilities: ISSUED_ASSET_CAPABILITIES,
@@ -394,7 +387,7 @@ describe('Roles page', () => {
     expect(screen.queryByRole('button', { name: /accept/i })).toBeNull();
   });
 
-  it('INV-18: a markup-looking adapter name and description render as text', async () => {
+  it('a markup-looking adapter name and description render as text', async () => {
     const name = '<img src=x onerror=alert(1)>';
     const description = '<b>bold</b> admin';
     const { container } = renderPage('roles', {
@@ -416,7 +409,7 @@ describe('Roles page', () => {
 // =============================================================================
 
 describe('Authorized Accounts page', () => {
-  it('scenario #2 (INV-3): one row with the admin and the adapter’s role name, no Edit Roles', async () => {
+  it('one row with the admin and the adapter’s role name, no Edit Roles', async () => {
     h.wallet = { address: CONTRACT_ADMIN, isConnected: true };
     renderPage('accounts', { capabilities: ISSUED_ASSET_CAPABILITIES });
     const table = await screen.findByRole('table', { name: 'Authorized accounts' });
@@ -430,7 +423,7 @@ describe('Authorized Accounts page', () => {
     expect(screen.queryByText(NO_ADMIN_TITLE)).toBeNull();
   });
 
-  it('scenario #3 (INV-4, INV-5): the no-admin state with the note, no table and no filters', async () => {
+  it('the no-admin state with the note, no table and no filters', async () => {
     renderPage('accounts', { capabilities: NAMED_NO_ADMIN_CAPABILITIES });
     await waitFor(() => expect(screen.getByText(NO_ADMIN_TITLE)).toBeInTheDocument());
     expect(screen.getByText(NATIVE_ASSET_NOTE)).toBeInTheDocument();
@@ -439,7 +432,7 @@ describe('Authorized Accounts page', () => {
     expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
   });
 
-  it('scenario #5: a failed admin read is the error state, not no-admin and not an empty table', async () => {
+  it('a failed admin read is the error state, not no-admin and not an empty table', async () => {
     renderPage('accounts', {
       capabilities: ISSUED_ASSET_CAPABILITIES,
       adminInfo: async () => {
@@ -473,13 +466,13 @@ function statsCard(title: string): HTMLElement {
 }
 
 describe('Dashboard page', () => {
-  it('scenario #2 (INV-6): the Roles and Authorized Accounts cards each show 1', async () => {
+  it('the Roles and Authorized Accounts cards each show 1', async () => {
     renderPage('dashboard', { capabilities: ISSUED_ASSET_CAPABILITIES });
     await waitFor(() => expect(screen.getByText('Configured in system')).toBeInTheDocument());
     expect(within(statsCard('Roles')).getByText('1')).toBeInTheDocument();
     expect(within(statsCard('Authorized Accounts')).getByText('1')).toBeInTheDocument();
     expect(screen.queryByText('Not supported')).toBeNull();
-    // INV-7: nothing pending for a one-step admin
+    // Nothing pending for a one-step admin
     expect(screen.getByText('No pending role changes')).toBeInTheDocument();
   });
 
@@ -495,7 +488,7 @@ describe('Dashboard page', () => {
     ['a single-admin contract', ISSUED_ASSET_CAPABILITIES, []],
     ['an AccessControl contract', ACCESS_CONTROL_CAPABILITIES, TWO_ENUMERATED_ROLES],
   ] as const)(
-    'scenario #9 (INV-27): %s whose capabilities read fails shows errors with Retry on both cards',
+    '%s whose capabilities read fails shows errors with Retry on both cards',
     async (_, saved, roles) => {
       const mock = createMockService({
         capabilities: async () => {
@@ -524,7 +517,7 @@ describe('Dashboard page', () => {
 // Role Changes page
 // =============================================================================
 
-describe('Role Changes page (INV-31, scenario #4)', () => {
+describe('Role Changes page', () => {
   it.each([
     ['issued asset', ISSUED_ASSET_CAPABILITIES],
     ['named no-admin', NAMED_NO_ADMIN_CAPABILITIES],

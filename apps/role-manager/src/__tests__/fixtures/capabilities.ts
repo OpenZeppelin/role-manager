@@ -1,9 +1,9 @@
 /**
- * Capability fixtures shared by the SF-1 (sac-recognition) tests.
+ * Capability fixtures shared by the contract recognition tests.
  *
  * Each shape is what an adapter returns from `getCapabilities` for one kind of contract. The
- * Stellar-flavoured shapes mirror the agreed adapter-stellar 7.1.0 output (spec, Upstream
- * Contract U2); the app must treat them exactly like the other-ecosystem shape.
+ * Stellar-flavoured shapes mirror the agreed adapter-stellar 7.1.0 output; the app must treat
+ * them exactly like the other-ecosystem shape.
  */
 import type { AccessControlCapabilities, NetworkConfig } from '@openzeppelin/ui-types';
 
@@ -25,7 +25,7 @@ export function caps(
   return { ...BASE_CAPABILITIES, ...overrides };
 }
 
-/** Issued-asset Stellar Asset Contract (spec U2). */
+/** Issued-asset Stellar Asset Contract. */
 export const ISSUED_ASSET_CAPABILITIES = caps({
   hasSingleAdmin: true,
   hasOneStepAdminTransfer: true,
@@ -39,7 +39,7 @@ export const ISSUED_ASSET_CAPABILITIES = caps({
 
 export const NATIVE_ASSET_NOTE = 'The native asset has no issuer and no admin.';
 
-/** Native XLM: every access flag false, named by the adapter, with a note (spec U2). */
+/** Native XLM: every access flag false, named by the adapter, with a note. */
 export const NAMED_NO_ADMIN_CAPABILITIES = caps({
   hasSingleAdmin: false,
   hasOneStepAdminTransfer: false,
@@ -47,12 +47,12 @@ export const NAMED_NO_ADMIN_CAPABILITIES = caps({
   notes: [NATIVE_ASSET_NOTE],
 });
 
-/** A contract the adapter recognises nothing on (spec SF-1 #3, #6). */
+/** A contract the adapter recognises nothing on. */
 export const NOTHING_DETECTED_CAPABILITIES = caps({
   notes: ['Contract does not implement standard access control interfaces'],
 });
 
-/** Another ecosystem's single-admin contract with its own label (spec SF-1 #5, SC-008). */
+/** Another ecosystem's single-admin contract with its own label. */
 export const OTHER_ECOSYSTEM_CAPABILITIES = caps({
   hasSingleAdmin: true,
   hasOneStepAdminTransfer: true,
@@ -90,7 +90,7 @@ export function allExistingFlagCombinations(): AccessControlCapabilities[] {
 
 /**
  * Capabilities as they come back from storage or a buggy adapter: whatever JSON holds, without
- * the compiler's guarantee that the declared types match. Used for the INV-12 totality tests.
+ * the compiler's guarantee that the declared types match. Used for the totality tests.
  */
 export function untrusted(value: object): AccessControlCapabilities {
   return JSON.parse(JSON.stringify(value));

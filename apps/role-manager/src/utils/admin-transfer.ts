@@ -1,14 +1,13 @@
 /**
- * Admin transfer rules (one-step admin transfer, SF-3)
+ * Admin transfer rules (one-step admin transfer)
  *
  * The single home of every rule for transferring a contract's admin: which transfer mode a
  * contract has, whether the Roles page offers the action and why not, whether a one-step
  * submission may be sent, and whether a submitted transfer is confirmed by the contract.
  *
  * Every function is pure and total: it reads its arguments and the app's constants only, never
- * the network, the ecosystem or the address format, never mutates an argument and never throws
- * (INV-12, INV-13). A one-step transfer is immediate and cannot be undone, so each rule fails
- * closed. (SF-3 design D1-D5 and invariants INV-6 to INV-12)
+ * the network, the ecosystem or the address format, never mutates an argument and never throws.
+ * A one-step transfer is immediate and cannot be undone, so each rule fails closed.
  */
 import type { AccessControlCapabilities, ExpirationMetadata } from '@openzeppelin/ui-types';
 
@@ -98,7 +97,7 @@ function blocked(reason: AdminTransferBlockReason): AdminTransferAction {
 /**
  * Whether two address strings name the same address: equal after trimming and lower-casing.
  * False when either side is not a string or is blank, so two missing addresses never match.
- * No format parsing (INV-12).
+ * No format parsing.
  */
 export function isSameAddress(a: string | null | undefined, b: string | null | undefined): boolean {
   if (typeof a !== 'string' || typeof b !== 'string') return false;
@@ -107,7 +106,7 @@ export function isSameAddress(a: string | null | undefined, b: string | null | u
 }
 
 /**
- * The transfer mode from the two capability flags (INV-6).
+ * The transfer mode from the two capability flags.
  *
  * `hasOneStepAdminTransfer` is read strictly: turning the irreversible flow on needs the exact
  * value `true`. `hasTwoStepAdmin` is read as truthy, the same way the pending-admin state is
@@ -126,7 +125,7 @@ export function getAdminTransferMode(
 }
 
 /**
- * The single rule for offering the Transfer Admin action. First match wins (INV-7).
+ * The single rule for offering the Transfer Admin action. First match wins.
  * `enabled` is returned only in one-step mode, for a wallet whose address equals the admin,
  * with no contradicting expiration mode and the expiration mode known.
  */
@@ -150,7 +149,7 @@ export function getAdminTransferAction(input: {
   if (expirationMode === 'required' || expirationMode === 'contract-managed') {
     return blocked('unsupported');
   }
-  // INV-30: until the mode is known the action waits
+  // Until the mode is known the action waits
   if (input.isExpirationLoading) return blocked('checking');
   // A matching wallet is allowed even for a contract admin: a contract account can be a wallet
   if (isSameAddress(connectedAddress, adminAddress)) return ENABLED_ACTION;
@@ -160,7 +159,7 @@ export function getAdminTransferAction(input: {
 }
 
 /**
- * Last gate before a one-step transaction is built (INV-10). Returns null only when the action
+ * Last gate before a one-step transaction is built. Returns null only when the action
  * is enabled, the address is non-blank and not the current admin, and the acknowledged address
  * is exactly the address being submitted. The acknowledgment comparison is exact on purpose:
  * what is sent must be, character for character, what the user ticked.
@@ -180,7 +179,7 @@ export function validateOneStepSubmission(input: {
 }
 
 /**
- * Whether the contract's admin confirms a submitted transfer (INV-11). 'confirmed' only when
+ * Whether the contract's admin confirms a submitted transfer. 'confirmed' only when
  * the admin read equals the submitted address; nothing else, including the deadline passing
  * without an error, ever counts as success.
  */

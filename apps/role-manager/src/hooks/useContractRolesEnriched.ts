@@ -57,7 +57,7 @@ export interface UseContractRolesEnrichedOptions {
   /**
    * Whether an empty result is polled and reported as `isSettling` while the indexer may still
    * be initializing. Default true. Pass false for a contract that has no enumerated roles by
-   * design (single-admin or no-admin access model, SF-2), so an empty list is final at once.
+   * design (single-admin or no-admin access model), so an empty list is final at once.
    */
   settleWhenEmpty?: boolean;
 }

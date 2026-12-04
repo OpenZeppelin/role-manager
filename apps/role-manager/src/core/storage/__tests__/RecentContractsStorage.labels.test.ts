@@ -1,9 +1,8 @@
 /**
- * SF-1 sac-recognition, INV-21: adapter labels survive a reload.
+ * Adapter labels survive a reload.
  *
  * Saves capabilities the way Add Contract does, reads the record back through the storage the
  * dashboard uses, and checks the dashboard's badge rows match what the success state showed.
- * (artifacts/001-sac-support/sf-1-sac-recognition/03-invariants.md)
  */
 import './setup';
 
@@ -49,7 +48,7 @@ function schemaInput(overrides: Partial<ContractSchemaInput>): ContractSchemaInp
   };
 }
 
-describe('INV-21: the label survives a reload', () => {
+describe('the label survives a reload', () => {
   let testDb: Dexie;
   let storage: TestRecentContractsStorage;
 

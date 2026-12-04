@@ -1,10 +1,9 @@
-// drive.test.mjs: offline unit tests for the pure parts of drive.mjs (SAC journeys, SF-4).
+// drive.test.mjs: offline unit tests for the pure parts of drive.mjs (SAC journeys).
 //   node --test .claude/skills/verify-role-manager/scripts/drive.test.mjs
 // No dependencies, no network, no browser. drive.mjs is a script that runs main() on import, so
 // the loader below copies it to a temp file without its final `main().catch(...)` call, adds an
 // export list, and imports that copy. drive.mjs itself is unchanged. If the loader cannot find the
 // entry point, the first test says so; update ENTRY below when drive.mjs's last statement changes.
-// Test names carry the SF-4 property they verify (P1..P9, see artifacts 05-tests.md).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -65,7 +64,7 @@ async function loadDrive(journey) {
 
 const d = await loadDrive('sac-usdc');
 
-// Addresses on Stellar Testnet (spec Test Plan). USDC_ADMIN is the admin stored on chain at
+// Addresses on Stellar Testnet. USDC_ADMIN is the admin stored on chain at
 // ledger 6061630 (2026-12-03), the same one the dev-mode runs read.
 const USDC = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
@@ -141,19 +140,19 @@ const entries = (...xdrs) => ({
   result: { entries: xdrs.map((xdr) => ({ xdr })) },
 });
 
-// ---------- P8: strkey and XDR codec ----------
+// ---------- Strkey and XDR codec ----------
 
-describe('P8 strkey and XDR codec (the chain read P1 depends on)', () => {
-  test('P8 loader: drive.mjs imports without running its entry point', () => {
+describe('strkey and XDR codec (the chain read the admin checks depend on)', () => {
+  test('loader: drive.mjs imports without running its entry point', () => {
     for (const name of EXPORTS) assert.ok(name in d, `drive.mjs no longer defines ${name}`);
   });
 
-  test('P8 crc16xmodem matches the published check value', () => {
+  test('crc16xmodem matches the published check value', () => {
     assert.equal(d.crc16xmodem(Buffer.from('123456789')), 0x31c3);
     assert.equal(d.crc16xmodem(new Uint8Array()), 0);
   });
 
-  test('P8 strkey round-trips the SAC ids, the USDC admin and an account', () => {
+  test('strkey round-trips the SAC ids, the USDC admin and an account', () => {
     const { account, contract } = d.STRKEY_VERSION;
     for (const id of [USDC, XLM, USDC_ADMIN])
       assert.equal(d.strkeyEncode(contract, d.strkeyDecode(id, contract)), id);
@@ -161,7 +160,7 @@ describe('P8 strkey and XDR codec (the chain read P1 depends on)', () => {
     assert.equal(d.strkeyDecode(USDC, contract).length, 32);
   });
 
-  test('P8 strkey boundary: all-zero and all-0xff keys encode to 56 chars and decode back', () => {
+  test('strkey boundary: all-zero and all-0xff keys encode to 56 chars and decode back', () => {
     const { contract } = d.STRKEY_VERSION;
     for (const fill of [0, 0xff]) {
       const key = new Uint8Array(32).fill(fill);
@@ -172,7 +171,7 @@ describe('P8 strkey and XDR codec (the chain read P1 depends on)', () => {
     }
   });
 
-  test('P8 strkeyDecode rejects a wrong kind, a bad checksum, a bad character and a bad length', () => {
+  test('strkeyDecode rejects a wrong kind, a bad checksum, a bad character and a bad length', () => {
     const { account, contract } = d.STRKEY_VERSION;
     assert.throws(() => d.strkeyDecode(USDC, account), /not a valid strkey of the expected kind/);
     assert.throws(() => d.strkeyDecode(USDC_ISSUER, contract), /expected kind/);
@@ -187,7 +186,7 @@ describe('P8 strkey and XDR codec (the chain read P1 depends on)', () => {
     assert.throws(() => d.strkeyDecode(`${USDC}AAAA`, contract), /expected kind/);
   });
 
-  test('P8 readScVal reads symbols with XDR padding and walks past every scalar arm', () => {
+  test('readScVal reads symbols with XDR padding and walks past every scalar arm', () => {
     const buf = Buffer.concat([
       scSymbol('Admin'), // 5 bytes + 3 padding
       scSymbol('MEDATADA'), // 8 bytes, no padding
@@ -213,7 +212,7 @@ describe('P8 strkey and XDR codec (the chain read P1 depends on)', () => {
     assert.deepEqual(d.readScVal(x), { type: 'symbol', value: 'end' });
   });
 
-  test('P8 readScVal reads nested vec, map and both address kinds; empty vec and map are null', () => {
+  test('readScVal reads nested vec, map and both address kinds; empty vec and map are null', () => {
     const x = d.xdrReader(
       Buffer.concat([
         scMap([[ADMIN_KEY, scAddress(USDC_ADMIN)]]),
@@ -231,7 +230,7 @@ describe('P8 strkey and XDR codec (the chain read P1 depends on)', () => {
     assert.deepEqual(d.readScVal(x), { type: 'map', value: null });
   });
 
-  test('P8 readScVal and readScAddress reject arms they cannot read', () => {
+  test('readScVal and readScAddress reject arms they cannot read', () => {
     assert.throws(() => d.readScVal(d.xdrReader(u32(99))), /unsupported SCVal type 99/);
     assert.throws(() => d.readScAddress(d.xdrReader(u32(2))), /unsupported SCAddress type 2/);
     assert.throws(
@@ -241,10 +240,10 @@ describe('P8 strkey and XDR codec (the chain read P1 depends on)', () => {
   });
 });
 
-// ---------- P1 / P3 / P5: readSacAdmin ----------
+// ---------- readSacAdmin ----------
 
-describe('P1 P3 P5 readSacAdmin (the expected admin, read from chain)', () => {
-  test('P1 USDC: returns the stored admin from the real instance entry, after one getLedgerEntries', async () => {
+describe('readSacAdmin (the expected admin, read from chain)', () => {
+  test('USDC: returns the stored admin from the real instance entry, after one getLedgerEntries', async () => {
     const calls = stubRpc(entries(USDC_INSTANCE_XDR));
     assert.equal(await d.readSacAdmin(USDC), USDC_ADMIN);
     assert.equal(calls.length, 1);
@@ -261,17 +260,17 @@ describe('P1 P3 P5 readSacAdmin (the expected admin, read from chain)', () => {
     assert.deepEqual([key.readUInt32BE(40), key.readUInt32BE(44)], [20, 1]);
   });
 
-  test('P3 native XLM: the real instance entry stores no admin, so the result is null', async () => {
+  test('native XLM: the real instance entry stores no admin, so the result is null', async () => {
     stubRpc(entries(XLM_INSTANCE_XDR));
     assert.equal(await d.readSacAdmin(XLM), null);
   });
 
-  test('P1 an account admin (issuer, never changed) comes back as its G… address', async () => {
+  test('an account admin (issuer, never changed) comes back as its G… address', async () => {
     stubRpc(entries(instanceEntry(USDC, { storage: [[ADMIN_KEY, scAddress(USDC_ISSUER)]] })));
     assert.equal(await d.readSacAdmin(USDC), USDC_ISSUER);
   });
 
-  test('P1 boundary: the admin is found by its key, not by position, among other storage', async () => {
+  test('boundary: the admin is found by its key, not by position, among other storage', async () => {
     const storage = [
       [scSymbol('METADATA'), scMap([[scSymbol('decimal'), scU32(7)]])],
       [scVec([scSymbol('Allowance')]), scI128()], // a one-element vec that is not Admin
@@ -282,7 +281,7 @@ describe('P1 P3 P5 readSacAdmin (the expected admin, read from chain)', () => {
     assert.equal(await d.readSacAdmin(USDC), USDC_ADMIN);
   });
 
-  test('P5 a contract that is not a SAC on chain (Wasm executable) fails as data, not BLOCKED', async () => {
+  test('a contract that is not a SAC on chain (Wasm executable) fails as data, not BLOCKED', async () => {
     stubRpc(
       entries(instanceEntry(USDC, { executable: 0, storage: [[ADMIN_KEY, scAddress(USDC_ADMIN)]] }))
     );
@@ -293,7 +292,7 @@ describe('P1 P3 P5 readSacAdmin (the expected admin, read from chain)', () => {
     });
   });
 
-  test('P5 no instance on chain fails as data, not BLOCKED', async () => {
+  test('no instance on chain fails as data, not BLOCKED', async () => {
     stubRpc(entries());
     await assert.rejects(d.readSacAdmin(USDC), (e) => {
       assert.ok(!(e instanceof d.BlockedError));
@@ -302,17 +301,17 @@ describe('P1 P3 P5 readSacAdmin (the expected admin, read from chain)', () => {
     });
   });
 
-  test('P5 a stored admin that is not an address fails as data', async () => {
+  test('a stored admin that is not an address fails as data', async () => {
     stubRpc(entries(instanceEntry(USDC, { storage: [[ADMIN_KEY, scSymbol('nobody')]] })));
     await assert.rejects(d.readSacAdmin(USDC), /the stored admin is not an address/);
   });
 
-  test('P5 an entry that is not contract data fails as data', async () => {
+  test('an entry that is not contract data fails as data', async () => {
     stubRpc(entries(Buffer.concat([u32(0), Buffer.alloc(40)]).toString('base64')));
     await assert.rejects(d.readSacAdmin(USDC), /ledger entry is not contract data/);
   });
 
-  test('P5 an unreachable RPC is BLOCKED (BlockedError), naming the host', async () => {
+  test('an unreachable RPC is BLOCKED (BlockedError), naming the host', async () => {
     stubRpc(new TypeError('fetch failed'));
     await assert.rejects(d.readSacAdmin(USDC), (e) => {
       assert.ok(e instanceof d.BlockedError, `expected BlockedError, got ${e.name}`);
@@ -325,12 +324,12 @@ describe('P1 P3 P5 readSacAdmin (the expected admin, read from chain)', () => {
     });
   });
 
-  test('P5 a timed-out RPC is BLOCKED', async () => {
+  test('a timed-out RPC is BLOCKED', async () => {
     stubRpc(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
     await assert.rejects(d.readSacAdmin(USDC), d.BlockedError);
   });
 
-  test('P5 an RPC that answers with a JSON-RPC error is BLOCKED', async () => {
+  test('an RPC that answers with a JSON-RPC error is BLOCKED', async () => {
     stubRpc({ jsonrpc: '2.0', id: 1, error: { code: -32601, message: 'method not found' } });
     await assert.rejects(d.readSacAdmin(USDC), (e) => {
       assert.ok(e instanceof d.BlockedError);
@@ -339,7 +338,7 @@ describe('P1 P3 P5 readSacAdmin (the expected admin, read from chain)', () => {
     });
   });
 
-  test('P5 an RPC that answers with something other than JSON is BLOCKED', async () => {
+  test('an RPC that answers with something other than JSON is BLOCKED', async () => {
     globalThis.fetch = async () => ({
       json: async () => {
         throw new SyntaxError('Unexpected token < in JSON');
@@ -348,7 +347,7 @@ describe('P1 P3 P5 readSacAdmin (the expected admin, read from chain)', () => {
     await assert.rejects(d.readSacAdmin(USDC), d.BlockedError);
   });
 
-  test('P5 an invalid contract id is a driver bug (plain Error), raised before any request', async () => {
+  test('an invalid contract id is a driver bug (plain Error), raised before any request', async () => {
     const calls = stubRpc(entries(USDC_INSTANCE_XDR));
     await assert.rejects(d.readSacAdmin(USDC_ISSUER), (e) => {
       assert.ok(!(e instanceof d.BlockedError));
@@ -358,12 +357,12 @@ describe('P1 P3 P5 readSacAdmin (the expected admin, read from chain)', () => {
   });
 });
 
-// ---------- P3: readExpectedAdmin (issued vs native) ----------
+// ---------- readExpectedAdmin (issued vs native) ----------
 
-describe('P3 readExpectedAdmin (the journey expects an admin for USDC, none for XLM)', () => {
+describe('readExpectedAdmin (the journey expects an admin for USDC, none for XLM)', () => {
   const sac = (address) => ({ address });
 
-  test('P3 happy: issued USDC returns its admin; native XLM returns null; both journal the read', async () => {
+  test('happy: issued USDC returns its admin; native XLM returns null; both journal the read', async () => {
     stubRpc(entries(USDC_INSTANCE_XDR));
     const kit = fakeKit();
     assert.equal(await d.readExpectedAdmin(kit, sac(USDC), { issued: true }), USDC_ADMIN);
@@ -374,7 +373,7 @@ describe('P3 readExpectedAdmin (the journey expects an admin for USDC, none for 
     assert.match(kit2.steps[0].observed, /no admin stored/);
   });
 
-  test('P3 failure: an issued journey on a contract with no admin fails', async () => {
+  test('failure: an issued journey on a contract with no admin fails', async () => {
     stubRpc(entries(XLM_INSTANCE_XDR));
     await assert.rejects(
       d.readExpectedAdmin(fakeKit(), sac(XLM), { issued: true }),
@@ -382,7 +381,7 @@ describe('P3 readExpectedAdmin (the journey expects an admin for USDC, none for 
     );
   });
 
-  test('P3 failure: the native journey on a contract that stores an admin fails, naming it', async () => {
+  test('failure: the native journey on a contract that stores an admin fails, naming it', async () => {
     stubRpc(entries(USDC_INSTANCE_XDR));
     await assert.rejects(
       d.readExpectedAdmin(fakeKit(), sac(USDC), { issued: false }),
@@ -391,7 +390,7 @@ describe('P3 readExpectedAdmin (the journey expects an admin for USDC, none for 
   });
 });
 
-// ---------- P2: the capability summary and Dashboard checks ----------
+// ---------- The capability summary and Dashboard checks ----------
 
 /** A journey kit that runs each step and records it; shots are no-ops. */
 function fakeKit(main) {
@@ -417,37 +416,37 @@ const ISSUED_SUMMARY =
 const NATIVE_SUMMARY =
   'Contract Added Verify XLM SAC Stellar Asset Contract The native asset has no admin, so nothing can be managed. Done';
 
-describe('P2 checkSacSummary ("Contract Added" capability summary)', () => {
+describe('checkSacSummary ("Contract Added" capability summary)', () => {
   const run = (issued, body) => d.checkSacSummary(fakeKit(), { issued })(fakeLocator(body));
 
-  test('P2 happy: issued asset with type label and one-step badge; native with the note', async () => {
+  test('happy: issued asset with type label and one-step badge; native with the note', async () => {
     await run(true, ISSUED_SUMMARY);
     await run(false, NATIVE_SUMMARY);
   });
 
-  test('P2 boundary: whitespace and line breaks in the dialog text are normalised', async () => {
+  test('boundary: whitespace and line breaks in the dialog text are normalised', async () => {
     await run(true, ISSUED_SUMMARY.replace(/ /g, '\n  '));
   });
 
-  test('P2 failure: no type label', async () => {
+  test('failure: no type label', async () => {
     await assert.rejects(
       run(true, ISSUED_SUMMARY.replace('Stellar Asset Contract', 'Contract')),
       /no "Stellar Asset Contract" label/
     );
   });
 
-  test('P2 failure: issued asset without the one-step badge', async () => {
+  test('failure: issued asset without the one-step badge', async () => {
     await assert.rejects(
       run(true, ISSUED_SUMMARY.replace('One-Step Admin Transfer', '')),
       /"One-Step Admin Transfer" badge missing/
     );
   });
 
-  test('P2 failure: native asset showing the one-step badge', async () => {
+  test('failure: native asset showing the one-step badge', async () => {
     await assert.rejects(run(false, `${NATIVE_SUMMARY} One-Step Admin Transfer`), /badge shown/);
   });
 
-  test('P2 failure: native asset without the no-admin note; issued asset with it', async () => {
+  test('failure: native asset without the no-admin note; issued asset with it', async () => {
     await assert.rejects(
       run(false, NATIVE_SUMMARY.replace('The native asset has no admin', '')),
       /native no-admin note missing/
@@ -458,7 +457,7 @@ describe('P2 checkSacSummary ("Contract Added" capability summary)', () => {
     );
   });
 
-  test('P2 failure (SC-003): any OpenZeppelin interface badge fails, plain words do not', async () => {
+  test('failure: any OpenZeppelin interface badge fails, plain words do not', async () => {
     for (const badge of [
       'AccessControl',
       'Ownable',
@@ -479,16 +478,16 @@ const dashboard = (type, roles, accounts, extra = '') =>
   `Contract Information Verify USDC SAC Contract Type ${type} ${extra} Roles ${roles} Configured roles Authorized Accounts ${accounts} With active roles`;
 const USDC_SAC = { key: 'usdc', name: 'Verify USDC SAC' };
 
-describe('P2 checkSacDashboard (type label and counts)', () => {
+describe('checkSacDashboard (type label and counts)', () => {
   const run = (issued, body) =>
     d.checkSacDashboard(fakeKit(fakeLocator(body)), USDC_SAC, { issued });
 
-  test('P2 happy: issued 1 / 1 with the badge; native 0 / 0 without it', async () => {
+  test('happy: issued 1 / 1 with the badge; native 0 / 0 without it', async () => {
     await run(true, dashboard('Stellar Asset Contract', 1, 1, 'One-Step Admin Transfer'));
     await run(false, dashboard('Stellar Asset Contract', 0, 0));
   });
 
-  test('P2 failure: wrong counts (boundary 0 vs 1 and 2)', async () => {
+  test('failure: wrong counts (boundary 0 vs 1 and 2)', async () => {
     await assert.rejects(
       run(true, dashboard('Stellar Asset Contract', 0, 0, 'One-Step Admin Transfer')),
       /stats Roles 0, Authorized Accounts 0; expected 1 and 1/
@@ -500,14 +499,14 @@ describe('P2 checkSacDashboard (type label and counts)', () => {
     await assert.rejects(run(false, dashboard('Stellar Asset Contract', 1, 1)), /expected 0 and 0/);
   });
 
-  test('P2 failure: Contract Type is not the adapter label', async () => {
+  test('failure: Contract Type is not the adapter label', async () => {
     await assert.rejects(
       run(true, dashboard('Ownable', 1, 1, 'One-Step Admin Transfer')),
       /Contract Type is not "Stellar Asset Contract"/
     );
   });
 
-  test('P2 failure: badge missing for issued, shown for native', async () => {
+  test('failure: badge missing for issued, shown for native', async () => {
     await assert.rejects(
       run(true, dashboard('Stellar Asset Contract', 1, 1)),
       /missing on the Dashboard/
@@ -519,19 +518,19 @@ describe('P2 checkSacDashboard (type label and counts)', () => {
   });
 });
 
-describe('P1 truncated (how the pages show the admin)', () => {
-  test('P1 Roles 10…8 and Authorized Accounts 6…4 forms', () => {
+describe('truncated (how the pages show the admin)', () => {
+  test('Roles 10…8 and Authorized Accounts 6…4 forms', () => {
     assert.equal(d.truncated(USDC_ADMIN, 10, 8), 'CCELIKMY7R...YER5UWSB');
     assert.equal(d.truncated(USDC_ADMIN, 6, 4), 'CCELIK...UWSB');
   });
 });
 
-describe('P1 shownAddresses / expectAdminShown (the admin on Roles)', () => {
+describe('shownAddresses / expectAdminShown (the admin on Roles)', () => {
   // Roles page text around the admin role details, as text() reads it.
   const rolesText = (shown) =>
     `Roles Asset Admin 1 member The asset admin can mint … Assigned Accounts (1) ${shown} Security Notice`;
 
-  test('P1 happy: finds the 10…8 form of G… and C… addresses, in page order', () => {
+  test('happy: finds the 10…8 form of G… and C… addresses, in page order', () => {
     assert.deepEqual(d.shownAddresses(rolesText('CCELIKMY7R...YER5UWSB'), 10, 8), [
       'CCELIKMY7R...YER5UWSB',
     ]);
@@ -544,7 +543,7 @@ describe('P1 shownAddresses / expectAdminShown (the admin on Roles)', () => {
     );
   });
 
-  test('P1 boundary: other truncation lengths, full addresses and hashes are not matched', () => {
+  test('boundary: other truncation lengths, full addresses and hashes are not matched', () => {
     assert.deepEqual(d.shownAddresses('CCELIK...UWSB', 10, 8), []);
     assert.deepEqual(d.shownAddresses('CCELIKMY...YER5UWSB', 10, 8), []);
     assert.deepEqual(d.shownAddresses(USDC_ADMIN, 10, 8), []);
@@ -552,7 +551,7 @@ describe('P1 shownAddresses / expectAdminShown (the admin on Roles)', () => {
     assert.deepEqual(d.shownAddresses('XCELIKMY7R...YER5UWSB', 10, 8), []);
   });
 
-  test('P1 failure: a different admin fails naming what the page shows and the chain admin', () => {
+  test('failure: a different admin fails naming what the page shows and the chain admin', () => {
     assert.throws(
       () => d.expectAdminShown(['CDLZFC3SYJ...2HHGCYSC'], USDC_ADMIN, 10, 8, 'Roles'),
       new RegExp(
@@ -561,7 +560,7 @@ describe('P1 shownAddresses / expectAdminShown (the admin on Roles)', () => {
     );
   });
 
-  test('P1 failure: no address on the page says so', () => {
+  test('failure: no address on the page says so', () => {
     assert.throws(
       () => d.expectAdminShown([], USDC_ADMIN, 10, 8, 'Roles'),
       /admin on Roles is not shown; expected the chain admin/
@@ -569,21 +568,21 @@ describe('P1 shownAddresses / expectAdminShown (the admin on Roles)', () => {
   });
 });
 
-// ---------- P9: Stellar OpenZeppelin regression (stellar-oz) ----------
+// ---------- Stellar OpenZeppelin regression (stellar-oz) ----------
 
-describe('P9 checkOzCapabilities (the OpenZeppelin contract looks as before)', () => {
+describe('checkOzCapabilities (the OpenZeppelin contract looks as before)', () => {
   // Text from run rm-20261203-203813-61761 (stellar-205415/15 and 16).
   const ADDED =
     'Contract Added Contract added successfully! OZ AccessControl Contract Address CAY5WHNBXM...Y33OCCKC Access Control Features AccessControl Ownable Two-Step Ownership Two-Step Admin Enumerable Roles History OpenZeppelin two-step Ownable interface detected (with accept_ownership) Done';
   const DASHBOARD =
     'Contract Information Contract OZ AccessControl CAY5WH...CCKC Contract Type AccessControl Ownable Contract Features Two-Step Ownership Two-Step Admin Enumerable Roles History Network / Chain stellar Stellar Testnet Roles 7 Configured in system Authorized Accounts 6 With active permissions';
 
-  test('P9 happy: the "Contract Added" summary and the Dashboard pass', () => {
+  test('happy: the "Contract Added" summary and the Dashboard pass', () => {
     assert.doesNotThrow(() => d.checkOzCapabilities(ADDED, '"Contract Added"'));
     assert.doesNotThrow(() => d.checkOzCapabilities(DASHBOARD, 'Dashboard'));
   });
 
-  test('P9 failure: each missing capability is named', () => {
+  test('failure: each missing capability is named', () => {
     for (const c of d.STELLAR_OZ.capabilities) {
       const without = DASHBOARD.replaceAll(c, '');
       assert.throws(
@@ -594,14 +593,14 @@ describe('P9 checkOzCapabilities (the OpenZeppelin contract looks as before)', (
     }
   });
 
-  test('P9 boundary: a capability inside a longer word does not count', () => {
+  test('boundary: a capability inside a longer word does not count', () => {
     assert.throws(
       () => d.checkOzCapabilities(DASHBOARD.replace('Ownable Contract', 'Ownables Contract'), 'x'),
       /lacks "Ownable"/
     );
   });
 
-  test('P9 failure: SAC text on an OpenZeppelin contract fails', () => {
+  test('failure: SAC text on an OpenZeppelin contract fails', () => {
     assert.throws(
       () => d.checkOzCapabilities(`${DASHBOARD} Stellar Asset Contract`, 'Dashboard'),
       /Dashboard shows the SAC text "Stellar Asset Contract"/
@@ -612,17 +611,17 @@ describe('P9 checkOzCapabilities (the OpenZeppelin contract looks as before)', (
     );
   });
 
-  test("P9 the fixture is the adapters' indexer-integration contract on Stellar Testnet", () => {
+  test("the fixture is the adapters' indexer-integration contract on Stellar Testnet", () => {
     assert.equal(d.STELLAR_OZ.address, 'CAY5WHNBXMBFAFGCGYWZUXLPCSGXNUWQUYATPHDVRDKN2OKKY33OCCKC');
     assert.equal(d.STELLAR_OZ.network, d.NETWORKS.stellarTestnet);
     assert.deepEqual(d.STELLAR_OZ.fixedRoles, ['Owner', 'Contract Admin']);
   });
 });
 
-// ---------- P5: the BLOCKED message names the egress actually tried ----------
+// ---------- The BLOCKED message names the egress actually tried ----------
 
-describe('P5 egressTried (BLOCKED message)', () => {
-  test('P5 direct does not mention the relay as tried; relay and auto say what ran', () => {
+describe('egressTried (BLOCKED message)', () => {
+  test('direct does not mention the relay as tried; relay and auto say what ran', () => {
     assert.match(
       d.egressTried('direct'),
       /^directly \(VERIFY_BROWSER_EGRESS=direct: relay not tried\)$/
@@ -631,22 +630,22 @@ describe('P5 egressTried (BLOCKED message)', () => {
     assert.equal(d.egressTried('auto'), 'directly or through the relay');
   });
 
-  test('P5 boundary: an unknown egress value runs as auto, and the message says so', () => {
+  test('boundary: an unknown egress value runs as auto, and the message says so', () => {
     assert.equal(d.egressTried('bogus'), 'directly or through the relay');
   });
 });
 
-// ---------- P5 / P6: which hosts the warm-up checks ----------
+// ---------- Which hosts the warm-up checks ----------
 
-describe('P5 P6 warm-up hosts per journey', () => {
-  test('P5 SAC journeys warm Soroban testnet RPC and the SAC spec host, and no indexer', () => {
+describe('warm-up hosts per journey', () => {
+  test('SAC journeys warm Soroban testnet RPC and the SAC spec host, and no indexer', () => {
     assert.equal(d.JOURNEY_NETWORK, d.NETWORKS.stellarTestnet);
     const hosts = d.DATA_HOSTS.map((h) => new URL(h.url).host);
     assert.deepEqual(hosts, ['soroban-testnet.stellar.org', 'raw.githubusercontent.com']);
     assert.ok(!hosts.some((h) => h.includes('indexer')));
   });
 
-  test('P9 stellar-oz warms Soroban testnet RPC and the Stellar indexer, not the SAC spec host', async () => {
+  test('stellar-oz warms Soroban testnet RPC and the Stellar indexer, not the SAC spec host', async () => {
     const s = await loadDrive('stellar-oz');
     assert.equal(s.JOURNEY_NETWORK, s.NETWORKS.stellarTestnet);
     assert.deepEqual(
@@ -655,7 +654,7 @@ describe('P5 P6 warm-up hosts per journey', () => {
     );
   });
 
-  test('P6 the Sepolia journeys keep the Sepolia hosts (RPC, indexer, Etherscan, Sourcify)', async () => {
+  test('the Sepolia journeys keep the Sepolia hosts (RPC, indexer, Etherscan, Sourcify)', async () => {
     for (const journey of ['add-contract', 'roles', 'smoke']) {
       const s = await loadDrive(journey);
       assert.equal(s.JOURNEY_NETWORK.label, 'Sepolia testnet');

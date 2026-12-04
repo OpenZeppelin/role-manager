@@ -82,7 +82,7 @@ export function Roles() {
     isLoading,
     isRefreshing, // T051: Subtle refresh loading state
     isSupported,
-    showNoAdminState, // SF-2: supported contract with nothing to manage
+    showNoAdminState, // Supported contract with nothing to manage
     hasError,
     errorMessage,
     canRetry,
@@ -101,7 +101,7 @@ export function Roles() {
     // Feature 016: Admin-related data
     adminInfo,
     pendingAdminTransfer,
-    adminTransfer, // SF-3: transfer mode and action state, derived once
+    adminTransfer, // Transfer mode and action state, derived once
     adminState,
   } = useRolesPageData();
 
@@ -150,13 +150,13 @@ export function Roles() {
 
   // Spec 016 (T027): Transfer Admin dialog state
   const [isTransferAdminDialogOpen, setIsTransferAdminDialogOpen] = useState(false);
-  // SF-3 INV-22: the dialog has a flow to run for these two modes only
+  // The dialog has a flow to run for these two modes only
   const runnableAdminTransferMode =
     adminTransfer.mode === 'two-step' || adminTransfer.mode === 'one-step'
       ? adminTransfer.mode
       : null;
   const canRunAdminTransfer = runnableAdminTransferMode !== null;
-  // SF-3 INV-22: the dialog's content stays mounted for its closing render and exit animation.
+  // The dialog's content stays mounted for its closing render and exit animation.
   // When the mode stops being runnable there is no form to show, so the dialog keeps the last
   // runnable one while it closes. Mapping 'conflict' to two-step would show the two-step form
   // for a contract whose transfer is immediate.
@@ -396,7 +396,7 @@ export function Roles() {
     return <RolesEmptyState contractName={contractLabel} />;
   }
 
-  // SF-2 INV-4, INV-5: no admin; the app's sentence, then the adapter's notes. No role list,
+  // No admin; the app's sentence, then the adapter's notes. No role list,
   // no identifiers table, no security notice, no action.
   if (showNoAdminState) {
     return (
@@ -492,7 +492,7 @@ export function Roles() {
                 ownershipExpirationMetadata={ownershipExpirationMetadata}
                 adminExpirationMetadata={adminExpirationMetadata}
                 // Feature 016: Admin-related props
-                // SF-3 INV-22 (revises SF-2 INV-20, INV-21): the handler exists only for a mode
+                // The handler exists only for a mode
                 // the dialog can run. Whether the row offers it is adminTransfer.action.
                 onTransferAdmin={canRunAdminTransfer ? handleTransferAdmin : undefined}
                 adminTransfer={adminTransfer}
@@ -606,7 +606,7 @@ export function Roles() {
         const hasPendingAdminTransferFlag = !!(pendingAdminTransfer && adminState === 'pending');
         return (
           <TransferAdminDialog
-            // SF-3 INV-22: never open for contradictory or absent transfer capabilities, so the
+            // Never open for contradictory or absent transfer capabilities, so the
             // two-step dialog cannot front a transfer the contract would run at once
             open={isTransferAdminDialogOpen && canRunAdminTransfer}
             onOpenChange={setIsTransferAdminDialogOpen}

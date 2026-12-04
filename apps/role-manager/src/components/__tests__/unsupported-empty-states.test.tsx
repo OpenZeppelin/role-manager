@@ -1,9 +1,8 @@
 /**
- * SF-2 (sac-admin-views): the "not supported" empty states on Roles, Authorized Accounts and
+ * The "not supported" empty states on Roles, Authorized Accounts and
  * Role Changes.
- * INV-8 (generic copy, titles kept, nothing false and no ecosystem named), INV-31 (Role Changes
- * keeps its "History Not Available" state).
- * (artifacts/001-sac-support/sf-2-sac-admin-views/03-invariants.md)
+ * Covers: generic copy, titles kept, nothing false and no ecosystem named, Role Changes
+ * keeps its "History Not Available" state.
  */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -12,13 +11,13 @@ import { AccountsEmptyState } from '../AuthorizedAccounts/AccountsEmptyState';
 import { ChangesEmptyState } from '../RoleChanges/ChangesEmptyState';
 import { RolesEmptyState } from '../Roles/RolesEmptyState';
 
-/** Words a generic "not supported" sentence must not contain (INV-8, INV-17). */
+/** Words a generic "not supported" sentence must not contain. */
 const FORBIDDEN =
   /openzeppelin|accesscontrol|ownable|stellar|evm|ethereum|asset|\bsac\b|xlm|native|issuer/i;
 
 const GENERIC = 'has no access control model that Role Manager can manage.';
 
-describe('INV-8: unsupported empty states use generic copy', () => {
+describe('unsupported empty states use generic copy', () => {
   const ROLES_TITLE = 'No role-based access control';
   const OTHER_TITLE = 'Access Control Not Supported';
 
@@ -48,7 +47,7 @@ describe('INV-8: unsupported empty states use generic copy', () => {
   });
 });
 
-describe('INV-31: Role Changes without history', () => {
+describe('Role Changes without history', () => {
   it('shows "History Not Available" and no table', () => {
     render(<ChangesEmptyState historyNotSupported contractName="My Token" />);
     expect(screen.getByText(/history not available/i)).toBeInTheDocument();

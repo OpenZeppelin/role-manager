@@ -120,11 +120,11 @@ export interface UseDashboardDataReturn {
   /** Whether contract supports Ownable */
   hasOwnable: boolean;
   /**
-   * SF-2 INV-6: whether the Roles card shows a count:
+   * Whether the Roles card shows a count:
    * hasAccessControl, or an access model of 'single-admin' or 'none'. False without capabilities.
    */
   isRolesCountSupported: boolean;
-  /** SF-2: how the pages present the contract; null when capabilities are not loaded */
+  /** How the pages present the contract; null when capabilities are not loaded */
   accessModel: AccessModel | null;
 
   /** Whether initial data is loading */

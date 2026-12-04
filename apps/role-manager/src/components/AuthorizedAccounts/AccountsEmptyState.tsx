@@ -3,7 +3,7 @@
  * Feature: 011-accounts-real-data
  *
  * Empty state displayed when the adapter reports no access control model
- * the app can manage. Generic copy (SF-2, D11).
+ * the app can manage. Generic copy.
  *
  * Task: T033
  */

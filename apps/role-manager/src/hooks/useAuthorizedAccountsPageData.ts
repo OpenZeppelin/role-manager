@@ -88,11 +88,11 @@ export interface UseAuthorizedAccountsPageDataReturn {
   capabilities: AccessControlCapabilities | null;
   /** Whether contract supports access control features */
   isSupported: boolean;
-  /** SF-2: how the page presents the contract; null when no contract or capabilities not loaded */
+  /** How the page presents the contract; null when no contract or capabilities not loaded */
   accessModel: AccessModel | null;
-  /** SF-2: render the no-admin state instead of the table */
+  /** Render the no-admin state instead of the table */
   showNoAdminState: boolean;
-  /** SF-2: whether rows offer "Edit Roles" (hasAccessControl || hasOwnable) */
+  /** Whether rows offer "Edit Roles" (hasAccessControl || hasOwnable) */
   showRoleActions: boolean;
 
   // === Loading States ===
@@ -182,11 +182,11 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
     isSupported,
   } = useContractCapabilities(runtime, contractAddress, isContractRegistered);
 
-  // SF-2: how the page presents the contract (from capabilities only)
+  // How the page presents the contract (from capabilities only)
   const accessModel = getAccessModel(capabilities);
 
   // Enriched roles fetching
-  // SF-2: no settle poll for single-admin and no-admin contracts (empty roles are final)
+  // No settle poll for single-admin and no-admin contracts (empty roles are final)
   const {
     roles: enrichedRoles,
     isLoading: isRolesLoading,
@@ -209,7 +209,7 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
     refetch: refetchOwnership,
   } = useContractOwnership(runtime, contractAddress, isContractRegistered, hasOwnableCapability);
 
-  // SF-2: the single admin, from the one shared admin query (INV-10, INV-19)
+  // The single admin, from the one shared admin query
   const hasSingleAdmin = capabilities?.hasSingleAdmin === true;
   const {
     adminInfo,
@@ -227,7 +227,7 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
 
   const showRoleActions = Boolean(capabilities?.hasAccessControl || capabilities?.hasOwnable);
 
-  // SF-2 INV-12: merged like the owner; null unless hasSingleAdmin and there is an admin
+  // Merged like the owner; null unless hasSingleAdmin and there is an admin
   const singleAdminAccount = useMemo(
     () => getSingleAdminAccount(capabilities, adminInfo),
     [capabilities, adminInfo]
@@ -252,7 +252,7 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
       }
     }
 
-    // SF-2 INV-3 (D5): only standard contracts get the synthetic Owner and Admin entries;
+    // Only standard contracts get the synthetic Owner and Admin entries;
     // otherwise the filter offers the accounts' own badges (the adapter's admin name)
     if (accessModel !== 'standard') {
       return Array.from(rolesMap.values());
@@ -301,7 +301,7 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
   // When contract is selected but not yet registered, queries are disabled
   // and their isLoading is false, but we're still "loading" from user perspective
   const isWaitingForRegistration = !!selectedContract && !isContractRegistered;
-  // SF-2 INV-29: wait for the single admin (isPending covers the not-yet-started render)
+  // Wait for the single admin (isPending covers the not-yet-started render)
   const isLoading =
     isWaitingForRegistration ||
     isCapabilitiesLoading ||
@@ -311,7 +311,7 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
   const isRefreshing =
     !isLoading && (isRolesFetching || isOwnershipFetching || (hasSingleAdmin && isAdminFetching));
 
-  // SF-2 INV-28: a failed or unreadable single admin is a page error, never "no admin"
+  // A failed or unreadable single admin is a page error, never "no admin"
   const isAdminUnreadable =
     hasSingleAdmin && !isAdminPending && !hasAdminError && adminInfo === null;
   const singleAdminError = hasSingleAdmin && (hasAdminError || isAdminUnreadable);
@@ -329,7 +329,7 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
     !!capabilitiesError ||
     (singleAdminError && (isAdminUnreadable || canRetryAdmin));
 
-  // SF-2 INV-27, INV-23: depends on capabilities and the admin read, never on the filtered list
+  // Depends on capabilities and the admin read, never on the filtered list
   const showNoAdminState =
     !isLoading &&
     !hasError &&
@@ -346,7 +346,7 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
   // =============================================================================
 
   // Combined refetch function
-  // SF-2 INV-24: re-read the admin too for a single admin; other contracts refetch as today
+  // Re-read the admin too for a single admin; other contracts refetch as today
   const refetch = useCallback(async (): Promise<void> => {
     await Promise.all([
       refetchRoles(),

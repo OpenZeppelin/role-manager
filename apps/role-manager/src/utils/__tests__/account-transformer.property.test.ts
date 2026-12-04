@@ -98,8 +98,7 @@ describe('sortAccounts (property-based)', () => {
 });
 
 // =============================================================================
-// SF-2 INV-12: the single admin is merged into the accounts list like the owner, once
-// (artifacts/001-sac-support/sf-2-sac-admin-views/03-invariants.md)
+// The single admin is merged into the accounts list like the owner, once
 // =============================================================================
 
 const memberAddress = fc.constantFrom(
@@ -134,7 +133,7 @@ const adminEntry: fc.Arbitrary<AdminAccountEntry> = fc.record({
 const adminBadges = (view: AuthorizedAccountView) =>
   view.roles.filter((role) => role.id === ADMIN_ROLE_ID);
 
-describe('transformRolesToAccounts with a single admin (SF-2 INV-12, property-based)', () => {
+describe('transformRolesToAccounts with a single admin (property-based)', () => {
   it('omitted, undefined and null admin all equal the two-argument call', () => {
     fc.assert(
       fc.property(enrichedRoles, ownershipArb, (roles, ownership) => {

@@ -1,8 +1,7 @@
 /**
- * SF-3 (sac-admin-transfer): ImmediateTransferAcknowledgment.
- * INV-1 (warning and checkbox always present), INV-2 (the address in full), INV-9 (stateless:
- * the tick is a prop), INV-15 (text only), INV-31 (label, announced warning, disabled state).
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
+ * ImmediateTransferAcknowledgment.
+ * Covers: warning and checkbox always present, the address in full, stateless:
+ * the tick is a prop, text only, label, announced warning, disabled state.
  */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -32,7 +31,7 @@ function renderBlock(overrides: Partial<ImmediateTransferAcknowledgmentProps> = 
   return { ...view, onAcknowledgedChange, props };
 }
 
-describe('INV-2: the address to acknowledge is shown in full', () => {
+describe('the address to acknowledge is shown in full', () => {
   it.each([
     ['56 characters', LONG],
     ['42 characters, mixed case', HEX],
@@ -67,7 +66,7 @@ describe('INV-2: the address to acknowledge is shown in full', () => {
   });
 });
 
-describe('INV-1, INV-31: the warning and the acknowledgment reach every user', () => {
+describe('the warning and the acknowledgment reach every user', () => {
   it('the warning is announced, and its title and body are text', () => {
     renderBlock({ address: null });
     const warning = screen.getByText('This cannot be undone').closest('[aria-live]');
@@ -108,7 +107,7 @@ describe('INV-1, INV-31: the warning and the acknowledgment reach every user', (
   });
 });
 
-describe('INV-9: the component holds no state of its own', () => {
+describe('the component holds no state of its own', () => {
   it('a click does not tick it; only the prop does', () => {
     const { rerender, props } = renderBlock();
     const box = screen.getByRole('checkbox', { name: LABEL });
@@ -128,7 +127,7 @@ describe('INV-9: the component holds no state of its own', () => {
   });
 });
 
-describe('INV-15: every string is rendered as text', () => {
+describe('every string is rendered as text', () => {
   it('markup-looking title, description, labels and address stay literal', () => {
     const markup = '<img src=x onerror=alert(1)>';
     const { container } = renderBlock({

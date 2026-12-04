@@ -1,8 +1,5 @@
 /**
- * SF-1 sac-recognition: the support gate `isContractSupported`.
- *
- * Every test names the invariant it verifies (artifacts/001-sac-support/sf-1-sac-recognition/
- * 03-invariants.md).
+ * The support gate `isContractSupported`.
  */
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
@@ -21,7 +18,7 @@ import {
 import { resolveCapabilityBadges } from '../../constants';
 import { isContractSupported } from '../useContractCapabilities';
 
-describe('INV-9: gate truth table', () => {
+describe('gate truth table', () => {
   it.each<[string, AccessControlCapabilities, boolean]>([
     ['hasAccessControl alone', caps({ hasAccessControl: true }), true],
     ['hasOwnable alone', caps({ hasOwnable: true }), true],
@@ -32,11 +29,11 @@ describe('INV-9: gate truth table', () => {
     expect(isContractSupported(c)).toBe(expected);
   });
 
-  it('design expected-results rows', () => {
-    expect(isContractSupported(ISSUED_ASSET_CAPABILITIES)).toBe(true); // scenario #1
-    expect(isContractSupported(NAMED_NO_ADMIN_CAPABILITIES)).toBe(true); // scenario #2
-    expect(isContractSupported(NOTHING_DETECTED_CAPABILITIES)).toBe(false); // scenarios #3, #6
-    expect(isContractSupported(OTHER_ECOSYSTEM_CAPABILITIES)).toBe(true); // scenario #5
+  it('expected result for each shape', () => {
+    expect(isContractSupported(ISSUED_ASSET_CAPABILITIES)).toBe(true);
+    expect(isContractSupported(NAMED_NO_ADMIN_CAPABILITIES)).toBe(true);
+    expect(isContractSupported(NOTHING_DETECTED_CAPABILITIES)).toBe(false);
+    expect(isContractSupported(OTHER_ECOSYSTEM_CAPABILITIES)).toBe(true);
     expect(isContractSupported(FLAGS_WITHOUT_LABELS_CAPABILITIES)).toBe(true);
   });
 
@@ -77,7 +74,7 @@ describe('INV-9: gate truth table', () => {
   });
 });
 
-describe('INV-10: a contract is supported exactly when it has a type badge', () => {
+describe('a contract is supported exactly when it has a type badge', () => {
   it('holds over every combination of the four gate inputs and the other flags', () => {
     const singleAdminValues: unknown[] = [undefined, false, true, 1];
     const labelShapes: unknown[] = [
@@ -107,7 +104,7 @@ describe('INV-10: a contract is supported exactly when it has a type badge', () 
   });
 });
 
-describe('INV-11: existing contracts get exactly today’s gate result', () => {
+describe('existing contracts get exactly today’s gate result', () => {
   it('equals Boolean(hasAccessControl || hasOwnable) for all 64 existing-flag combinations', () => {
     for (const c of allExistingFlagCombinations()) {
       expect(isContractSupported(c)).toBe(Boolean(c.hasAccessControl || c.hasOwnable));
@@ -115,7 +112,7 @@ describe('INV-11: existing contracts get exactly today’s gate result', () => {
   });
 });
 
-describe('INV-14: the gate depends on capabilities only', () => {
+describe('the gate depends on capabilities only', () => {
   it('takes exactly one parameter, the capabilities', () => {
     expect(isContractSupported.length).toBe(1);
     expectTypeOf(isContractSupported).parameters.toEqualTypeOf<

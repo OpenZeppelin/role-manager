@@ -60,8 +60,8 @@ export function AuthorizedAccounts() {
     hasContractSelected,
     capabilities,
     isSupported,
-    showNoAdminState, // SF-2: supported contract with nothing to manage
-    showRoleActions, // SF-2: no "Edit Roles" without roles or an owner
+    showNoAdminState, // Supported contract with nothing to manage
+    showRoleActions, // No "Edit Roles" without roles or an owner
     isLoading,
     isRefreshing,
     hasError,
@@ -202,7 +202,7 @@ export function AuthorizedAccounts() {
     );
   }
 
-  // SF-2 INV-4, INV-5: no admin; the app's sentence, then the adapter's notes. No table.
+  // No admin; the app's sentence, then the adapter's notes. No table.
   if (showNoAdminState) {
     return (
       <div className="p-6 space-y-6">

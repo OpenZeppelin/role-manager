@@ -1,8 +1,7 @@
 /**
- * SF-2 (sac-admin-views): NoAdminState.
- * INV-4 (one true sentence, then the adapter's notes, nothing to press), INV-15 (malformed
- * notes), INV-18 (adapter text rendered as text).
- * (artifacts/001-sac-support/sf-2-sac-admin-views/03-invariants.md)
+ * NoAdminState.
+ * Covers: one true sentence, then the adapter's notes, nothing to press, malformed
+ * notes, adapter text rendered as text.
  */
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -17,7 +16,7 @@ function paragraphs(container: HTMLElement): string[] {
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('INV-4: NoAdminState', () => {
+describe('NoAdminState', () => {
   it('with no notes: the title and the app sentence only, and nothing to press', () => {
     const { container } = render(<NoAdminState />);
     expect(screen.getByRole('heading', { name: NO_ADMIN_TITLE })).toBeInTheDocument();
@@ -54,7 +53,7 @@ describe('INV-4: NoAdminState', () => {
   });
 });
 
-describe('INV-15: malformed notes', () => {
+describe('malformed notes', () => {
   it.each([
     ['a string', 'not an array'],
     ['an object', { 0: 'x' }],
@@ -68,7 +67,7 @@ describe('INV-15: malformed notes', () => {
   });
 });
 
-describe('INV-18: adapter text is rendered as text', () => {
+describe('adapter text is rendered as text', () => {
   it('a markup-looking note shows its characters and creates no element', () => {
     const note = '<img src=x onerror="alert(1)"><b>bold</b>';
     const { container } = render(<NoAdminState notes={[note]} />);

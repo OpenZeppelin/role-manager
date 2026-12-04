@@ -98,7 +98,7 @@ export function useContractCapabilities(
     retry: false,
   });
 
-  // One definition of "supported" for the dialog and the pages (INV-13)
+  // One definition of "supported" for the dialog and the pages
   const isSupported = useMemo(() => isContractSupported(capabilities), [capabilities]);
 
   // Wrap refetch to return void
@@ -124,11 +124,11 @@ export function useContractCapabilities(
  * admits a contract kind the adapter recognises that has nothing to manage; ui-types requires
  * adapters to set that label only for contract kinds they support.
  *
- * Reads the capabilities only, never the ecosystem, network or address (INV-14). The type
- * badge row uses the same four tests, so a supported contract always has a type badge (INV-10).
+ * Reads the capabilities only, never the ecosystem, network or address. The type
+ * badge row uses the same four tests, so a supported contract always has a type badge.
  *
  * @param capabilities - The capabilities to check
- * @returns true if the contract is supported; always a boolean (INV-9)
+ * @returns true if the contract is supported; always a boolean
  */
 export function isContractSupported(
   capabilities: AccessControlCapabilities | null | undefined

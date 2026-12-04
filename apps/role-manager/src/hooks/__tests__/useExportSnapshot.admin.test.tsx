@@ -1,9 +1,8 @@
 /**
- * SF-2 (sac-admin-views): the snapshot export for single-admin and no-admin contracts.
- * INV-30 (the file carries the admin, or the export fails), INV-13 (a standard contract's file
- * is byte-for-byte what it was before SF-2), INV-25 (no admin read for other contracts).
- * Scenario #6. The downloaded bytes are read from the Blob handed to URL.createObjectURL.
- * (artifacts/001-sac-support/sf-2-sac-admin-views/03-invariants.md)
+ * The snapshot export for single-admin and no-admin contracts.
+ * Covers: the file carries the admin, or the export fails, a standard contract's file
+ * is byte-for-byte what it was before single-admin support, no admin read for other contracts.
+ * The downloaded bytes are read from the Blob handed to URL.createObjectURL.
  */
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -76,7 +75,7 @@ async function downloadedFile(): Promise<{ text: string; json: AccessSnapshot }>
   return { text, json: JSON.parse(text) };
 }
 
-describe('INV-30: a single-admin contract’s file carries the admin (scenario #6)', () => {
+describe('a single-admin contract’s file carries the admin', () => {
   it('admin, state and kind as the adapter returned them, and hasSingleAdmin: true', async () => {
     const { mock, onSuccess } = await exportWith({
       capabilities: ISSUED_ASSET_CAPABILITIES,
@@ -112,14 +111,14 @@ describe('INV-30: a single-admin contract’s file carries the admin (scenario #
     expect(json.admin).toEqual({ admin: null });
   });
 
-  it('adapter labels are written to the file as given (INV-18, revised by the review)', async () => {
+  it('adapter labels are written to the file as given (revised by the review)', async () => {
     await exportWith({ capabilities: ISSUED_ASSET_CAPABILITIES });
     const { json } = await downloadedFile();
     expect(json.capabilities.labels).toEqual(ISSUED_ASSET_CAPABILITIES.labels);
   });
 });
 
-describe('INV-30: an unreadable admin fails the export; nothing is downloaded', () => {
+describe('an unreadable admin fails the export; nothing is downloaded', () => {
   it.each<[string, MockServiceSetup['adminInfo'], string | RegExp]>([
     [
       'getAdminInfo rejects',
@@ -143,8 +142,8 @@ describe('INV-30: an unreadable admin fails the export; nothing is downloaded', 
   });
 });
 
-describe('INV-13, INV-30: other contracts’ files are unchanged', () => {
-  it('a standard contract: no admin read, and exactly the pre-SF-2 bytes', async () => {
+describe('other contracts’ files are unchanged', () => {
+  it('a standard contract: no admin read, and exactly the earlier bytes', async () => {
     const { mock } = await exportWith({
       capabilities: ACCESS_CONTROL_CAPABILITIES,
       roles: TWO_ENUMERATED_ROLES,
@@ -152,8 +151,9 @@ describe('INV-13, INV-30: other contracts’ files are unchanged', () => {
     });
     const { text } = await downloadedFile();
 
-    // Written from the export code before SF-2 (commit d2657b0): same keys, order and values
-    const beforeSf2 = JSON.stringify(
+    // Written from the export code before single-admin support (commit d2657b0): same keys,
+    // order and values
+    const earlierBytes = JSON.stringify(
       {
         version: '1.0',
         exportedAt: NOW.toISOString(),
@@ -181,7 +181,7 @@ describe('INV-13, INV-30: other contracts’ files are unchanged', () => {
       null,
       2
     );
-    expect(text).toBe(beforeSf2);
+    expect(text).toBe(earlierBytes);
     expect(text).not.toContain('hasSingleAdmin');
     expect(text).not.toContain('"admin"');
     expect(mock.getAdminInfo).not.toHaveBeenCalled();

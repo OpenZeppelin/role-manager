@@ -38,7 +38,7 @@ export const ADMIN_ROLE_DESCRIPTION =
   'The Contract Admin has the highest privileges for managing access control settings. Transferred via two-step process.';
 
 // =============================================================================
-// Single Admin and No Admin Constants (single-admin views, SF-2)
+// Single Admin and No Admin Constants (single-admin views)
 // =============================================================================
 // Generic copy keyed off adapter capabilities. Contract-specific text (the admin's
 // name, its powers, why a contract has no admin) comes from the adapter's labels and notes.

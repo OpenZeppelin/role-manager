@@ -44,7 +44,7 @@ export interface AccountRowProps {
   /** Feature 016 (T026): Transfer admin handler (admin role only) */
   onTransferAdmin?: () => void;
   /**
-   * SF-3: the page's Transfer Admin action state. Omitted or 'legacy': the button renders only
+   * The page's Transfer Admin action state. Omitted or 'legacy': the button renders only
    * for the connected current admin. 'hidden': no button. 'enabled' / 'disabled': the button
    * renders for every viewer in that state.
    */
@@ -172,8 +172,8 @@ export function AccountRow({
 function noop(): void {}
 
 /**
- * The Transfer Admin control of an admin role's member row, exactly as the action rule says
- * (SF-3 INV-3). At most one control is rendered.
+ * The Transfer Admin control of an admin role's member row, exactly as the action rule says.
+ * At most one control is rendered.
  */
 function AdminTransferControl({
   action = { kind: 'legacy' },

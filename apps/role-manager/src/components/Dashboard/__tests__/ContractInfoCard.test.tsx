@@ -1,8 +1,5 @@
 /**
- * SF-1 sac-recognition: the dashboard Contract Information card.
- *
- * Every test names the invariant it verifies (artifacts/001-sac-support/sf-1-sac-recognition/
- * 03-invariants.md).
+ * The dashboard Contract Information card.
  */
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -57,7 +54,7 @@ afterEach(() => {
 });
 
 describe('ContractInfoCard', () => {
-  it('INV-1/INV-2/INV-3: issued asset shows the adapter type and feature only', () => {
+  it('issued asset shows the adapter type and feature only', () => {
     renderCard(ISSUED_ASSET_CAPABILITIES);
     expect(rowLabels('Contract Type')).toEqual(['Stellar Asset Contract']);
     expect(rowLabels('Contract Features')).toEqual(['One-Step Admin Transfer']);
@@ -66,13 +63,13 @@ describe('ContractInfoCard', () => {
     }
   });
 
-  it('INV-1/INV-14: a different adapter label is shown as given', () => {
+  it('a different adapter label is shown as given', () => {
     renderCard(OTHER_ECOSYSTEM_CAPABILITIES, EVM_SEPOLIA);
     expect(rowLabels('Contract Type')).toEqual(['Example Vault']);
     expect(rowLabels('Contract Features')).toEqual(['Instant Handover']);
   });
 
-  it('INV-14: the same capabilities give the same badge rows on any network', () => {
+  it('the same capabilities give the same badge rows on any network', () => {
     const { unmount } = renderCard(ISSUED_ASSET_CAPABILITIES, STELLAR_TESTNET);
     const stellar = [rowLabels('Contract Type'), rowLabels('Contract Features')];
     unmount();
@@ -80,7 +77,7 @@ describe('ContractInfoCard', () => {
     expect([rowLabels('Contract Type'), rowLabels('Contract Features')]).toEqual(stellar);
   });
 
-  it('INV-2/INV-5: rows keep the fixed order (app types after adapter type; adapter features last)', () => {
+  it('rows keep the fixed order (app types after adapter type; adapter features last)', () => {
     renderCard(
       caps({
         hasAccessControl: true,
@@ -92,7 +89,7 @@ describe('ContractInfoCard', () => {
     expect(rowLabels('Contract Features')).toEqual(['Enumerable Roles', 'Zeta', 'Alpha']);
   });
 
-  it('INV-5: the same label in both rows renders with no duplicate-key warning', () => {
+  it('the same label in both rows renders with no duplicate-key warning', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderCard(caps({ labels: { contractType: 'Shared', features: ['Shared'] } }));
     expect(screen.getAllByText('Shared')).toHaveLength(2);
@@ -102,7 +99,7 @@ describe('ContractInfoCard', () => {
     expect(keyWarnings).toEqual([]);
   });
 
-  describe('INV-6: placeholder and badges are mutually exclusive', () => {
+  describe('placeholder and badges are mutually exclusive', () => {
     it('empty rows: "Unknown" and no feature row', () => {
       renderCard(NOTHING_DETECTED_CAPABILITIES);
       expect(rowLabels('Contract Type')).toEqual(['Unknown']);
@@ -135,26 +132,26 @@ describe('ContractInfoCard', () => {
     });
   });
 
-  it('INV-10: flags without labels show the generic fallbacks, never "Unknown"', () => {
+  it('flags without labels show the generic fallbacks, never "Unknown"', () => {
     renderCard(caps({ hasSingleAdmin: true, hasOneStepAdminTransfer: true }));
     expect(rowLabels('Contract Type')).toEqual(['Single Admin']);
     expect(rowLabels('Contract Features')).toEqual(['One-Step Admin Transfer']);
   });
 
-  it('INV-11: an existing Ownable two-step contract renders as before', () => {
+  it('an existing Ownable two-step contract renders as before', () => {
     renderCard(caps({ hasOwnable: true, hasTwoStepOwnable: true, supportsHistory: true }));
     expect(rowLabels('Contract Type')).toEqual(['Ownable']);
     expect(rowLabels('Contract Features')).toEqual(['Two-Step Ownership', 'History']);
   });
 
-  it('INV-16: markup in an adapter label is shown as literal text', () => {
+  it('markup in an adapter label is shown as literal text', () => {
     const evil = '<img src=x onerror="window.__pwned=1">';
     const { container } = renderCard(caps({ labels: { contractType: evil, features: [evil] } }));
     expect(container.querySelector('img')).toBeNull();
     expect(screen.getAllByText(evil)).toHaveLength(2);
   });
 
-  it('INV-20: a 120-character label and 12 features render in full in wrapping rows', () => {
+  it('a 120-character label and 12 features render in full in wrapping rows', () => {
     const long = 'L'.repeat(120);
     const features = Array.from({ length: 12 }, (_, i) => `Feature ${i + 1}`);
     renderCard(caps({ labels: { contractType: long, features } }));
@@ -169,7 +166,7 @@ describe('ContractInfoCard', () => {
     }
   });
 
-  it('INV-21: capabilities read back from storage (JSON round trip) render the same badges', () => {
+  it('capabilities read back from storage (JSON round trip) render the same badges', () => {
     const { unmount } = renderCard(ISSUED_ASSET_CAPABILITIES);
     const live = [rowLabels('Contract Type'), rowLabels('Contract Features')];
     unmount();

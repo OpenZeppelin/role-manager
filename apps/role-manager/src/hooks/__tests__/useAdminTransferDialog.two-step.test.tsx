@@ -1,12 +1,12 @@
 /**
- * SF-3 (sac-admin-transfer) INV-16: characterization of the two-step path of
- * useAdminTransferDialog. A two-step contract gets exactly the flow it had before SF-3.
+ * Characterization of the two-step path of useAdminTransferDialog. A two-step contract gets
+ * exactly the flow it had before one-step transfer.
  *
- * This file passes unchanged on the commit before SF-3 (bc27544) and after it. It therefore
- * uses nothing SF-3 added: the options are `currentAdmin`, `onClose` and `onSuccess` only, and
- * the one group that reads SF-3's new return fields skips itself where they do not exist.
+ * This file passes unchanged on the commit before one-step transfer (bc27544) and after it. It
+ * therefore uses nothing one-step transfer added: the options are `currentAdmin`, `onClose` and
+ * `onSuccess` only, and the one group that reads the new return fields skips itself where they
+ * do not exist.
  * The hook runs over the real transfer mutation and a mocked access-control service.
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
  */
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -202,8 +202,8 @@ afterEach(() => {
 // Expiration follows the adapter's metadata
 // =============================================================================
 
-describe('INV-16 (two-step): expiration input follows the adapter’s metadata', () => {
-  it('INV-16: mode "required" asks for an expiration and exposes the current block', async () => {
+describe('two-step: expiration input follows the adapter’s metadata', () => {
+  it('mode "required" asks for an expiration and exposes the current block', async () => {
     const t = await setup({ expiration: REQUIRED });
     expect(t.dialog().requiresExpiration).toBe(true);
     expect(t.dialog().currentBlock).toBe(CURRENT_BLOCK);
@@ -214,7 +214,7 @@ describe('INV-16 (two-step): expiration input follows the adapter’s metadata',
     ['mode "none"', NONE],
     ['mode "contract-managed"', CONTRACT_MANAGED],
     ['no metadata method on the service', undefined],
-  ])('INV-16: %s asks for none and reads no current block', async (_, expiration) => {
+  ])('%s asks for none and reads no current block', async (_, expiration) => {
     const t = await setup({ expiration });
     expect(t.dialog().requiresExpiration).toBe(false);
     expect(t.dialog().currentBlock).toBeNull();
@@ -222,7 +222,7 @@ describe('INV-16 (two-step): expiration input follows the adapter’s metadata',
     expect(t.getCurrentBlock).not.toHaveBeenCalled();
   });
 
-  it('INV-16: the wallet state is the connected address', async () => {
+  it('the wallet state is the connected address', async () => {
     const t = await setup();
     expect(t.dialog().isWalletConnected).toBe(true);
     expect(t.dialog().step).toBe('form');
@@ -234,11 +234,11 @@ describe('INV-16 (two-step): expiration input follows the adapter’s metadata',
 // Validation goes to the error step
 // =============================================================================
 
-describe('INV-16 (two-step): validation failures go to the error step and send nothing', () => {
+describe('two-step: validation failures go to the error step and send nothing', () => {
   it.each([
     ['the same string', CONTRACT_ADMIN],
     ['another case', CONTRACT_ADMIN.toLowerCase()],
-  ])('INV-16: a self-transfer (%s) is the error step', async (_, address) => {
+  ])('a self-transfer (%s) is the error step', async (_, address) => {
     const t = await setup({ expiration: NONE });
     await submit(t, form(address));
     expect(t.steps()).toEqual(['form', 'error']);
@@ -249,7 +249,7 @@ describe('INV-16 (two-step): validation failures go to the error step and send n
   it.each([
     ['empty', ''],
     ['blank', '   '],
-  ])('INV-16: a required expiration left %s is the error step', async (_, value) => {
+  ])('a required expiration left %s is the error step', async (_, value) => {
     const t = await setup({ expiration: REQUIRED });
     await submit(t, form(OTHER_ADMIN, value));
     expect(t.dialog().step).toBe('error');
@@ -257,7 +257,7 @@ describe('INV-16 (two-step): validation failures go to the error step and send n
     expect(t.mock.transferAdminRole).not.toHaveBeenCalled();
   });
 
-  it('INV-16: a required expiration with no current block yet is the error step', async () => {
+  it('a required expiration with no current block yet is the error step', async () => {
     const t = await setup({ expiration: REQUIRED, block: new Promise<number>(() => {}) });
     expect(t.dialog().currentBlock).toBeNull();
     await submit(t, form(OTHER_ADMIN, '2000'));
@@ -272,7 +272,7 @@ describe('INV-16 (two-step): validation failures go to the error step and send n
     ['below the current block', String(CURRENT_BLOCK - 1)],
     ['equal to the current block', String(CURRENT_BLOCK)],
     ['not a number', 'soon'],
-  ])('INV-16: a required expiration %s is the error step', async (_, value) => {
+  ])('a required expiration %s is the error step', async (_, value) => {
     const t = await setup({ expiration: REQUIRED });
     await submit(t, form(OTHER_ADMIN, value));
     expect(t.dialog().step).toBe('error');
@@ -287,8 +287,8 @@ describe('INV-16 (two-step): validation failures go to the error step and send n
 // What is sent
 // =============================================================================
 
-describe('INV-16 (two-step): what is sent', () => {
-  it('INV-16: a required expiration is sent as a number, with wallet execution', async () => {
+describe('two-step: what is sent', () => {
+  it('a required expiration is sent as a number, with wallet execution', async () => {
     const t = await setup({ expiration: REQUIRED });
     await submit(t, form(OTHER_ADMIN, String(CURRENT_BLOCK + 1)));
     expect(t.mock.transferAdminRole).toHaveBeenCalledTimes(1);
@@ -301,7 +301,7 @@ describe('INV-16 (two-step): what is sent', () => {
     ['mode "contract-managed"', CONTRACT_MANAGED],
     ['no metadata method on the service', undefined],
   ])(
-    'INV-16: with %s the expiration sent is the number 0, whatever the form holds',
+    'with %s the expiration sent is the number 0, whatever the form holds',
     async (_, expiration) => {
       const t = await setup({ expiration });
       await submit(t, form(OTHER_ADMIN, '777'));
@@ -310,7 +310,7 @@ describe('INV-16 (two-step): what is sent', () => {
     }
   );
 
-  it('INV-16: no acknowledgment is needed or read', async () => {
+  it('no acknowledgment is needed or read', async () => {
     const t = await setup({ expiration: NONE });
     await submit(t, { ...form(OTHER_ADMIN), acknowledgedAddress: 'something else' });
     expect(t.mock.transferAdminRole).toHaveBeenCalledTimes(1);
@@ -322,8 +322,8 @@ describe('INV-16 (two-step): what is sent', () => {
 // Success is the mutation resolving
 // =============================================================================
 
-describe('INV-16 (two-step): success is the mutation resolving', () => {
-  it('INV-16: pending while the wallet is open, then success, one analytics event, onSuccess, auto-close after 1.5 s', async () => {
+describe('two-step: success is the mutation resolving', () => {
+  it('pending while the wallet is open, then success, one analytics event, onSuccess, auto-close after 1.5 s', async () => {
     const t = await setup({ expiration: NONE });
     await submit(t, form(OTHER_ADMIN));
     expect(t.steps()).toEqual(['form', 'pending']);
@@ -349,7 +349,7 @@ describe('INV-16 (two-step): success is the mutation resolving', () => {
     expect(t.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('INV-16: an onSuccess that throws does not block the auto-close', async () => {
+  it('an onSuccess that throws does not block the auto-close', async () => {
     const t = await setup({
       expiration: NONE,
       onSuccess: async () => {
@@ -368,8 +368,8 @@ describe('INV-16 (two-step): success is the mutation resolving', () => {
 // Cancelled, failed, retry
 // =============================================================================
 
-describe('INV-16 (two-step): cancelled, failed and retry', () => {
-  it('INV-16: a rejected signature is the cancelled step; retry (Back) re-submits the stored data', async () => {
+describe('two-step: cancelled, failed and retry', () => {
+  it('a rejected signature is the cancelled step; retry (Back) re-submits the stored data', async () => {
     const t = await setup({ expiration: REQUIRED });
     await submit(t, form(OTHER_ADMIN, '1500'));
     t.prompts[0].reject(new Error('Transaction was rejected by user'));
@@ -385,7 +385,7 @@ describe('INV-16 (two-step): cancelled, failed and retry', () => {
     expect(t.dialog().step).toBe('pending');
   });
 
-  it('INV-16: a failed transaction is the error step with the message; retry re-submits and can succeed', async () => {
+  it('a failed transaction is the error step with the message; retry re-submits and can succeed', async () => {
     const t = await setup({ expiration: NONE });
     await submit(t, form(OTHER_ADMIN));
     t.prompts[0].reject(new Error('simulation failed'));
@@ -405,7 +405,7 @@ describe('INV-16 (two-step): cancelled, failed and retry', () => {
     expect(h.track).toHaveBeenCalledTimes(1);
   });
 
-  it('INV-16: retry checks a required expiration against the current block again', async () => {
+  it('retry checks a required expiration against the current block again', async () => {
     const t = await setup({ expiration: REQUIRED });
     await submit(t, form(OTHER_ADMIN, '1500'));
     t.prompts[0].reject(new Error('simulation failed'));
@@ -421,7 +421,7 @@ describe('INV-16 (two-step): cancelled, failed and retry', () => {
     expect(t.dialog().errorMessage).toBe('Expiration must be greater than current block (1500)');
   });
 
-  it('INV-16: retry with nothing submitted yet, or after reset, sends nothing', async () => {
+  it('retry with nothing submitted yet, or after reset, sends nothing', async () => {
     const t = await setup({ expiration: NONE });
     await retry(t);
     expect(t.mock.transferAdminRole).not.toHaveBeenCalled();
@@ -439,7 +439,7 @@ describe('INV-16 (two-step): cancelled, failed and retry', () => {
     expect(t.dialog().step).toBe('form');
   });
 
-  it('INV-16: reset from the error step of a validation failure clears it', async () => {
+  it('reset from the error step of a validation failure clears it', async () => {
     const t = await setup({ expiration: NONE });
     await submit(t, form(CONTRACT_ADMIN));
     expect(t.dialog().step).toBe('error');
@@ -453,8 +453,8 @@ describe('INV-16 (two-step): cancelled, failed and retry', () => {
 // Nothing of the one-step flow leaks in
 // =============================================================================
 
-describe('INV-16 (two-step): nothing of the one-step flow', () => {
-  it('INV-16: the confirming step is never entered and no read-back deadline is started', async () => {
+describe('two-step: nothing of the one-step flow', () => {
+  it('the confirming step is never entered and no read-back deadline is started', async () => {
     const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
     const t = await setup({ expiration: NONE });
     await submit(t, form(OTHER_ADMIN));
@@ -482,9 +482,9 @@ describe('INV-16 (two-step): nothing of the one-step flow', () => {
     expect(delays).not.toContain(30_000);
   });
 
-  it('INV-16 (after SF-3): errorKind is "failed" on the error step and null otherwise; no submitted admin or transaction id', async () => {
+  it('with one-step support: errorKind is "failed" on the error step and null otherwise; no submitted admin or transaction id', async () => {
     const t = await setup({ expiration: NONE });
-    // The fields below do not exist before SF-3; there is nothing to characterize there
+    // The fields below do not exist before one-step transfer; nothing to characterize there
     if (!('errorKind' in t.dialog())) return;
     const fields = () => t.dialog() as Dialog & Record<string, unknown>;
 

@@ -1,10 +1,9 @@
 /**
- * SF-3 (sac-admin-transfer) INV-16: characterization of the two-step Transfer Admin dialog.
+ * Characterization of the two-step Transfer Admin dialog.
  *
- * Every test here describes the dialog as it was before SF-3 (commit bc27544) and must pass
- * unchanged on that commit and on every later one. It uses nothing SF-3 added except the test
- * fixtures. A failure means an existing two-step contract's flow changed (scenario #8, SC-006).
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
+ * Every test here describes the dialog as it was before one-step transfer (commit bc27544) and
+ * must pass unchanged on that commit and on every later one. It uses nothing one-step transfer
+ * added except the test fixtures. A failure means an existing two-step contract's flow changed.
  */
 import 'fake-indexeddb/auto';
 
@@ -156,7 +155,7 @@ afterEach(() => {
 // Form content
 // =============================================================================
 
-describe('INV-16: the two-step form is today’s form', () => {
+describe('the two-step form is today’s form', () => {
   it('expiration required: title, two-step wording, the expiration field with the current value', async () => {
     setup({ expiration: REQUIRED });
     const input = await expirationInput();
@@ -268,7 +267,7 @@ describe('INV-16: the two-step form is today’s form', () => {
 // Submission
 // =============================================================================
 
-describe('INV-16: the two-step submission is today’s submission', () => {
+describe('the two-step submission is today’s submission', () => {
   async function fill(expiration?: string): Promise<void> {
     typeAddress(NEW_ADMIN);
     if (expiration !== undefined) {

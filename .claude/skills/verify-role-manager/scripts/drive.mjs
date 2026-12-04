@@ -175,13 +175,13 @@ export const STELLAR_OZ = {
   fixedRoles: ['Owner', 'Contract Admin'],
 };
 
-// The app's own generic copy for a contract with no admin and without history (SF-2).
+// The app's own generic copy for a contract with no admin and without history.
 const APP_TEXT = {
   noAdminTitle: 'No Admin',
   noAdminSentence: 'This contract has no admin. There is nothing to manage.',
   historyNotAvailable: 'History Not Available',
 };
-// Badges the app shows for OpenZeppelin interfaces. None may appear for a SAC (SC-003).
+// Badges the app shows for OpenZeppelin interfaces. None may appear for a SAC.
 const OZ_INTERFACE_BADGES =
   /\bAccessControl\b|\bOwnable\b|Two-Step Ownership|Two-Step Admin|Enumerable Roles/;
 
@@ -1474,7 +1474,7 @@ const JOURNEYS = {
   },
 
   /**
-   * features/stellar-oz.md: regression (SC-006) for an existing Stellar OpenZeppelin contract.
+   * features/stellar-oz.md: regression for an existing Stellar OpenZeppelin contract.
    * Read-only; asserts kinds of data, not member counts, which change on chain.
    */
   async 'stellar-oz'(t) {

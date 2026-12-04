@@ -1,8 +1,5 @@
 /**
- * SF-1 sac-recognition: badge resolution (`resolveCapabilityBadges` and the two label readers).
- *
- * Every test names the invariant it verifies (artifacts/001-sac-support/sf-1-sac-recognition/
- * 03-invariants.md).
+ * Badge resolution (`resolveCapabilityBadges` and the two label readers).
  */
 import { describe, expect, it } from 'vitest';
 
@@ -35,13 +32,13 @@ import {
 
 const labels = (badges: readonly CapabilityBadge[]): string[] => badges.map((b) => b.label);
 
-/** The six app-owned flag-keyed labels (INV-3). */
+/** The six app-owned flag-keyed labels. */
 const APP_OWNED_LABELS = [
   ...Object.values(CONTRACT_TYPES).map((d) => d.label),
   ...Object.values(CONTRACT_FEATURES).map((d) => d.label),
 ];
 
-describe('INV-1: adapter contract-type label is shown as given', () => {
+describe('adapter contract-type label is shown as given', () => {
   it('puts labels.contractType first in the type row, trimmed, with source adapter', () => {
     const { typeBadges } = resolveCapabilityBadges(
       caps({ hasOwnable: true, labels: { contractType: '  Stellar Asset Contract  ' } })
@@ -68,7 +65,7 @@ describe('INV-1: adapter contract-type label is shown as given', () => {
   });
 });
 
-describe('INV-2: adapter feature labels are shown as given, in the adapter order', () => {
+describe('adapter feature labels are shown as given, in the adapter order', () => {
   it('appends adapter features after app features, in adapter order, source adapter', () => {
     const { featureBadges } = resolveCapabilityBadges(
       caps({
@@ -93,7 +90,7 @@ describe('INV-2: adapter feature labels are shown as given, in the adapter order
   });
 });
 
-describe('INV-3: an app-owned interface badge appears only when its flag is set', () => {
+describe('an app-owned interface badge appears only when its flag is set', () => {
   it('issued-asset shape gives exactly one type badge and one feature badge, both adapter text', () => {
     const { typeBadges, featureBadges } = resolveCapabilityBadges(ISSUED_ASSET_CAPABILITIES);
     expect(typeBadges).toEqual([
@@ -136,7 +133,7 @@ describe('INV-3: an app-owned interface badge appears only when its flag is set'
   });
 });
 
-describe('INV-4: fallback badges fill an empty slot and never sit beside adapter text', () => {
+describe('fallback badges fill an empty slot and never sit beside adapter text', () => {
   const contractTypeCases: Array<[string, AccessControlCapabilities['labels']]> = [
     ['label absent', undefined],
     ['label present', { contractType: 'Example Vault' }],
@@ -197,13 +194,13 @@ describe('INV-4: fallback badges fill an empty slot and never sit beside adapter
     }
   });
 
-  it('a truthy non-boolean hasSingleAdmin gets no fallback (strict === true, A2)', () => {
+  it('a truthy non-boolean hasSingleAdmin gets no fallback (strict === true)', () => {
     const { typeBadges } = resolveCapabilityBadges(untrusted({ ...caps(), hasSingleAdmin: 1 }));
     expect(typeBadges).toEqual([]);
   });
 });
 
-describe('INV-5: each badge row has a fixed order and no repeated label', () => {
+describe('each badge row has a fixed order and no repeated label', () => {
   it('type row: adapter label first, then CONTRACT_TYPES in declared order', () => {
     const { typeBadges } = resolveCapabilityBadges(
       caps({ hasOwnable: true, hasAccessControl: true, labels: { contractType: 'Example Vault' } })
@@ -229,7 +226,7 @@ describe('INV-5: each badge row has a fixed order and no repeated label', () => 
     expect(featureBadges[0]).toEqual({ ...CONTRACT_FEATURES.supportsHistory, source: 'app' });
   });
 
-  it('type row: an adapter label equal to an app label keeps the adapter badge (A3)', () => {
+  it('type row: an adapter label equal to an app label keeps the adapter badge', () => {
     const { typeBadges } = resolveCapabilityBadges(
       caps({ hasOwnable: true, labels: { contractType: 'OWNABLE' } })
     );
@@ -247,7 +244,7 @@ describe('INV-5: each badge row has a fixed order and no repeated label', () => 
   });
 });
 
-describe('INV-11: existing contracts get exactly today’s result', () => {
+describe('existing contracts get exactly today’s result', () => {
   it('for all 64 combinations of the six existing flags, rows equal resolveCapabilities output', () => {
     const combos = allExistingFlagCombinations();
     expect(combos).toHaveLength(64);
@@ -282,7 +279,7 @@ describe('INV-11: existing contracts get exactly today’s result', () => {
   });
 });
 
-describe('INV-12: label input is normalised; the functions are total and do not mutate', () => {
+describe('label input is normalised; the functions are total and do not mutate', () => {
   const malformed: Array<[string, object]> = [
     ['labels: null', { labels: null }],
     ['labels: string', { labels: 'x' }],
@@ -335,7 +332,7 @@ describe('INV-12: label input is normalised; the functions are total and do not 
   });
 });
 
-describe('INV-19: badge resolution is pure', () => {
+describe('badge resolution is pure', () => {
   it('returns deep-equal results for deep-equal input, and fresh arrays each call', () => {
     const a = resolveCapabilityBadges(structuredClone(ISSUED_ASSET_CAPABILITIES));
     const b = resolveCapabilityBadges(structuredClone(ISSUED_ASSET_CAPABILITIES));

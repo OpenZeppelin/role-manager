@@ -97,8 +97,8 @@ export interface UseContractAdminInfoReturn {
   isLoading: boolean;
   /**
    * True while no data is cached (also when the query is disabled). Mirrors
-   * UseContractOwnershipReturn.isPending; SF-2 INV-29 uses it to close the render in which the
-   * query is enabled but has not started.
+   * UseContractOwnershipReturn.isPending; single-admin pages use it to close the render in which
+   * the query is enabled but has not started.
    */
   isPending: boolean;
   /** Whether data is being refetched (background refresh) */

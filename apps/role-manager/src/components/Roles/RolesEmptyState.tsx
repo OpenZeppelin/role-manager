@@ -6,7 +6,7 @@
  * Reuses the shared PageEmptyState component for consistency.
  *
  * Implements FR-021: Display empty state for unsupported contracts.
- * Copy is generic (SF-2, D11): the adapter decides which access models exist.
+ * Copy is generic: the adapter decides which access models exist.
  */
 import { ShieldOff } from 'lucide-react';
 

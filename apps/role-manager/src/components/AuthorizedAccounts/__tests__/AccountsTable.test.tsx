@@ -1,8 +1,7 @@
 /**
- * SF-2 (sac-admin-views): AccountsTable `showRoleActions`.
- * INV-3 (no "Edit Roles" column for a contract with no roles to grant), INV-13 (the column stays
- * by default), INV-20 (no write control reachable).
- * (artifacts/001-sac-support/sf-2-sac-admin-views/03-invariants.md)
+ * AccountsTable `showRoleActions`.
+ * Covers: no "Edit Roles" column for a contract with no roles to grant, the column stays
+ * by default, no write control reachable.
  */
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -63,7 +62,7 @@ function columnHeaderCount(): number {
   return within(table).getAllByRole('columnheader').length;
 }
 
-describe('INV-3, INV-20: showRoleActions', () => {
+describe('showRoleActions', () => {
   it('false: no "Edit Roles" button and one fewer column, even for the admin’s own wallet', () => {
     renderTable(true);
     const withActions = columnHeaderCount();
@@ -78,7 +77,7 @@ describe('INV-3, INV-20: showRoleActions', () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 
-  it('INV-13: omitted, the column is there and "Edit Roles" fires its action', () => {
+  it('omitted, the column is there and "Edit Roles" fires its action', () => {
     const { onAction } = renderTable();
     const button = screen.getByRole('button', { name: /edit roles/i });
     fireEvent.click(button);

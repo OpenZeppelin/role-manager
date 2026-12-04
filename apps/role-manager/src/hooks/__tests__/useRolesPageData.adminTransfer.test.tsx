@@ -1,9 +1,7 @@
 /**
- * SF-3 (sac-admin-transfer): `useRolesPageData().adminTransfer`, the one derivation of the
+ * `useRolesPageData().adminTransfer`, the one derivation of the
  * transfer mode and the Transfer Admin action, over a mocked access-control service (real hook,
  * real react-query).
- * INV-6 (link to SF-2 INV-7), INV-8, INV-24, INV-29 (hook part), INV-30.
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
  */
 import type { QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -131,25 +129,25 @@ afterEach(() => {
 });
 
 // =============================================================================
-// INV-8: one derivation, from the page's own admin read
+// One derivation, from the page's own admin read
 // =============================================================================
 
-describe('INV-8: adminTransfer is derived from capabilities, the admin read and the wallet', () => {
-  it('INV-8: the issued-asset shape with the admin’s wallet is one-step and enabled', async () => {
+describe('adminTransfer is derived from capabilities, the admin read and the wallet', () => {
+  it('the issued-asset shape with the admin’s wallet is one-step and enabled', async () => {
     connect(ADMIN_WALLET);
     const m = mount({ capabilities: ISSUED_ASSET_CAPABILITIES });
     await settled(m);
     expect(m.result.current.adminTransfer).toEqual({ mode: 'one-step', action: ENABLED });
   });
 
-  it('INV-8: a wallet in another case is still the admin', async () => {
+  it('a wallet in another case is still the admin', async () => {
     connect(ADMIN_WALLET.toLowerCase());
     const m = mount({ capabilities: ISSUED_ASSET_CAPABILITIES });
     await settled(m);
     expect(m.result.current.adminTransfer.action).toEqual(ENABLED);
   });
 
-  it('INV-8: switching the wallet from the admin to another address disables the action in one render', async () => {
+  it('switching the wallet from the admin to another address disables the action in one render', async () => {
     connect(ADMIN_WALLET);
     const actions: AdminTransferAction[] = [];
     const m = mount(
@@ -170,7 +168,7 @@ describe('INV-8: adminTransfer is derived from capabilities, the admin read and 
     });
   });
 
-  it('INV-8: disconnecting the wallet gives the no-wallet reason in one render', async () => {
+  it('disconnecting the wallet gives the no-wallet reason in one render', async () => {
     connect(ADMIN_WALLET);
     const m = mount({ capabilities: ISSUED_ASSET_CAPABILITIES });
     await settled(m);
@@ -179,7 +177,7 @@ describe('INV-8: adminTransfer is derived from capabilities, the admin read and 
     expect(m.result.current.adminTransfer.action).toEqual(blocked('no-wallet'));
   });
 
-  it('INV-8: an admin that is a contract gives the admin-is-contract reason, with or without a wallet', async () => {
+  it('an admin that is a contract gives the admin-is-contract reason, with or without a wallet', async () => {
     const contractAdmin: AdminInfo = {
       admin: CONTRACT_ADMIN,
       state: 'active',
@@ -194,7 +192,7 @@ describe('INV-8: adminTransfer is derived from capabilities, the admin read and 
     expect(m.result.current.adminTransfer.action).toEqual(blocked('admin-is-contract'));
   });
 
-  it('INV-8: with no contract selected the action is hidden', () => {
+  it('with no contract selected the action is hidden', () => {
     connect(ADMIN_WALLET);
     const queryClient = createQueryClient();
     h.selected = {
@@ -207,7 +205,7 @@ describe('INV-8: adminTransfer is derived from capabilities, the admin read and 
     expect(result.current.adminTransfer).toEqual({ mode: 'none', action: HIDDEN });
   });
 
-  it('INV-8: while capabilities are not loaded the action is hidden on every render', async () => {
+  it('while capabilities are not loaded the action is hidden on every render', async () => {
     connect(ADMIN_WALLET);
     const actions: AdminTransferAction[] = [];
     const m = mount(
@@ -228,7 +226,7 @@ describe('INV-8: adminTransfer is derived from capabilities, the admin read and 
       'one-step',
     ],
   ] as const)(
-    'INV-8 (A6): %s is hidden even when the query cache holds admin data',
+    '%s is hidden even when the query cache holds admin data',
     async (_, capabilities, mode) => {
       connect(ADMIN_WALLET);
       const queryClient = createQueryClient();
@@ -242,7 +240,7 @@ describe('INV-8: adminTransfer is derived from capabilities, the admin read and 
     }
   );
 
-  it('INV-8: a two-step contract gets mode two-step and the legacy action', async () => {
+  it('a two-step contract gets mode two-step and the legacy action', async () => {
     connect(ADMIN_WALLET);
     const m = mount({ capabilities: TWO_STEP_ADMIN_CAPABILITIES });
     await settled(m);
@@ -254,16 +252,16 @@ describe('INV-8: adminTransfer is derived from capabilities, the admin read and 
 });
 
 // =============================================================================
-// INV-6 (with SF-2 INV-7): a truthy two-step flag is never one-step
+// A truthy two-step flag is never one-step
 // =============================================================================
 
-describe('INV-6: contradictory capabilities fail closed', () => {
+describe('contradictory capabilities fail closed', () => {
   it.each([
     ['true', true],
     ['1', 1],
     ['"true"', 'true'],
   ])(
-    'INV-6: hasTwoStepAdmin %s with the one-step flag is conflict and disabled for the admin’s wallet',
+    'hasTwoStepAdmin %s with the one-step flag is conflict and disabled for the admin’s wallet',
     async (_, twoStep) => {
       connect(ADMIN_WALLET);
       const m = mount({
@@ -277,7 +275,7 @@ describe('INV-6: contradictory capabilities fail closed', () => {
     }
   );
 
-  it('INV-6: a truthy non-boolean one-step flag does not turn the flow on', async () => {
+  it('a truthy non-boolean one-step flag does not turn the flow on', async () => {
     connect(ADMIN_WALLET);
     const m = mount({
       capabilities: untrusted({ ...ISSUED_ASSET_CAPABILITIES, hasOneStepAdminTransfer: 'true' }),
@@ -288,11 +286,11 @@ describe('INV-6: contradictory capabilities fail closed', () => {
 });
 
 // =============================================================================
-// INV-24: stable identity, and no extra expiration read
+// Stable identity, and no extra expiration read
 // =============================================================================
 
-describe('INV-24: stability of the derivation', () => {
-  it('INV-24: adminTransfer keeps its identity across re-renders with unchanged inputs', async () => {
+describe('stability of the derivation', () => {
+  it('adminTransfer keeps its identity across re-renders with unchanged inputs', async () => {
     connect(ADMIN_WALLET);
     const m = mount({ capabilities: ISSUED_ASSET_CAPABILITIES, expiration: NO_EXPIRATION });
     await settled(m);
@@ -310,10 +308,10 @@ describe('INV-24: stability of the derivation', () => {
   it.each([
     ['mode none (AccessControl only)', ACCESS_CONTROL_CAPABILITIES, 0],
     ['mode none (named no-admin)', NAMED_NO_ADMIN_CAPABILITIES, 0],
-    ['mode two-step, as before SF-3', TWO_STEP_ADMIN_CAPABILITIES, 1],
+    ['mode two-step, as before', TWO_STEP_ADMIN_CAPABILITIES, 1],
     ['mode one-step', ISSUED_ASSET_CAPABILITIES, 1],
   ] as const)(
-    'INV-24: %s reads the admin expiration metadata %i time(s)',
+    '%s reads the admin expiration metadata %i time(s)',
     async (_, capabilities, expected) => {
       connect(ADMIN_WALLET);
       const m = mount({ capabilities, expiration: NO_EXPIRATION });
@@ -327,11 +325,11 @@ describe('INV-24: stability of the derivation', () => {
 });
 
 // =============================================================================
-// INV-30: the action waits while the expiration mode is unknown, and the wait ends
+// The action waits while the expiration mode is unknown, and the wait ends
 // =============================================================================
 
-describe('INV-30: the expiration mode gates the action', () => {
-  it('INV-30: while the metadata request is in flight the action is "checking", for the admin too', async () => {
+describe('the expiration mode gates the action', () => {
+  it('while the metadata request is in flight the action is "checking", for the admin too', async () => {
     connect(ADMIN_WALLET);
     const m = mount({
       capabilities: ISSUED_ASSET_CAPABILITIES,
@@ -345,7 +343,7 @@ describe('INV-30: the expiration mode gates the action', () => {
     });
   });
 
-  it('INV-30: mode none ends the wait as enabled for the admin’s wallet', async () => {
+  it('mode none ends the wait as enabled for the admin’s wallet', async () => {
     connect(ADMIN_WALLET);
     const m = mount({ capabilities: ISSUED_ASSET_CAPABILITIES, expiration: NO_EXPIRATION });
     await waitFor(() => expect(m.result.current.adminTransfer.action).toEqual(ENABLED));
@@ -355,7 +353,7 @@ describe('INV-30: the expiration mode gates the action', () => {
     ['required', { mode: 'required', label: 'Expiration Ledger', unit: 'ledger number' }],
     ['contract-managed', { mode: 'contract-managed', label: 'Accept Schedule' }],
   ] as const)(
-    'INV-30: mode %s contradicts a one-step transfer: disabled as unsupported, for the admin too',
+    'mode %s contradicts a one-step transfer: disabled as unsupported, for the admin too',
     async (_, expiration) => {
       connect(ADMIN_WALLET);
       const m = mount({ capabilities: ISSUED_ASSET_CAPABILITIES, expiration });
@@ -366,7 +364,7 @@ describe('INV-30: the expiration mode gates the action', () => {
     }
   );
 
-  it('INV-30: a failed metadata read falls through to the wallet rule', async () => {
+  it('a failed metadata read falls through to the wallet rule', async () => {
     connect(ADMIN_WALLET);
     const m = mount({
       capabilities: ISSUED_ASSET_CAPABILITIES,
@@ -381,7 +379,7 @@ describe('INV-30: the expiration mode gates the action', () => {
     expect(m.result.current.adminTransfer.action).toEqual(blocked('not-admin'));
   });
 
-  it('INV-30: a service without getExpirationMetadata never shows "checking", on any render', async () => {
+  it('a service without getExpirationMetadata never shows "checking", on any render', async () => {
     connect(ADMIN_WALLET);
     const actions: AdminTransferAction[] = [];
     const m = mount(
@@ -394,7 +392,7 @@ describe('INV-30: the expiration mode gates the action', () => {
     expect(actions.filter((a) => a.kind === 'disabled' && a.reason === 'checking')).toEqual([]);
   });
 
-  it('INV-30: a refetch with cached metadata keeps the action enabled', async () => {
+  it('a refetch with cached metadata keeps the action enabled', async () => {
     connect(ADMIN_WALLET);
     const actions: AdminTransferAction[] = [];
     const m = mount(
@@ -420,16 +418,16 @@ describe('INV-30: the expiration mode gates the action', () => {
 });
 
 // =============================================================================
-// INV-29 (hook part): the new admin and the action arrive in the same render
+// Hook part: the new admin and the action arrive in the same render
 // =============================================================================
 
-describe('INV-29: after the admin changes, the role and the action agree', () => {
+describe('after the admin changes, the role and the action agree', () => {
   it.each([
     ['an account', 'account', 'not-admin'],
     ['a contract', 'contract', 'admin-is-contract'],
     ['of unknown kind', undefined, 'not-admin'],
   ] as const)(
-    'INV-29: when the new admin is %s, the member is the new address and the old admin’s wallet is disabled (%s)',
+    'when the new admin is %s, the member is the new address and the old admin’s wallet is disabled (%s)',
     async (_, kind, reason) => {
       connect(ADMIN_WALLET);
       let info: AdminInfo = ACCOUNT_ADMIN_INFO;

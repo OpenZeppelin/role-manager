@@ -1,5 +1,5 @@
 /**
- * Admin role utilities (single-admin views, SF-2)
+ * Admin role utilities (single-admin views)
  *
  * Classifies a contract from its adapter capabilities into an access model, and builds the
  * synthetic admin role and admin account row from `getAdminInfo` plus the adapter's labels.
@@ -7,9 +7,8 @@
  * they cannot follow different rules.
  *
  * Every function is pure and total: it reads capabilities, AdminInfo and a custom description
- * only, never the network, the ecosystem or the address format, and never throws (INV-15,
- * INV-16). Contract-specific text comes from the adapter; the app keeps generic fallbacks.
- * (SF-2 design and invariants: D1-D14, INV-1 to INV-31)
+ * only, never the network, the ecosystem or the address format, and never throws.
+ * Contract-specific text comes from the adapter; the app keeps generic fallbacks.
  */
 import type { AccessControlCapabilities, AdminInfo } from '@openzeppelin/ui-types';
 
@@ -28,7 +27,7 @@ import type { RoleWithDescription } from '../types/roles';
 /**
  * How the read pages present a supported contract. Derived from capabilities only.
  * - 'standard':     AccessControl, Ownable or two-step admin drive the page (today's behaviour).
- *                   A single admin reported alongside them is added as one role (INV-14).
+ *                   A single admin reported alongside them is added as one role.
  * - 'single-admin': `hasSingleAdmin` is the contract's only access model.
  * - 'none':         the adapter reports no access model (accepted through labels.contractType).
  *                   Nothing to manage.
@@ -58,7 +57,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** A trimmed non-blank string, or null for anything else (INV-15). */
+/** A trimmed non-blank string, or null for anything else. */
 function readNonBlankString(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
@@ -66,14 +65,14 @@ function readNonBlankString(value: unknown): string | null {
 }
 
 function hasSingleAdminFlag(capabilities: AccessControlCapabilities | null | undefined): boolean {
-  // Strict: a truthy non-boolean such as 'true' or 1 is not a single admin (INV-9)
+  // Strict: a truthy non-boolean such as 'true' or 1 is not a single admin
   return capabilities?.hasSingleAdmin === true;
 }
 
 /**
  * The admin address when there is one, else null. The one test for "there is an admin",
- * shared by buildAdminRole, getSingleAdminAccount and deriveNoAdminState (A1, INV-5).
- * The address is returned unchanged: not trimmed, re-cased or normalised (INV-19).
+ * shared by buildAdminRole, getSingleAdminAccount and deriveNoAdminState.
+ * The address is returned unchanged: not trimmed, re-cased or normalised.
  */
 function readAdminAddress(adminInfo: AdminInfo | null | undefined): string | null {
   const admin: unknown = isRecord(adminInfo) ? adminInfo.admin : null;
@@ -85,7 +84,7 @@ function readAdminAddress(adminInfo: AdminInfo | null | undefined): string | nul
 // =============================================================================
 
 /**
- * Classify a contract (INV-9). null/undefined capabilities give null.
+ * Classify a contract. null/undefined capabilities give null.
  * 'standard' when any of hasAccessControl, hasOwnable, hasTwoStepAdmin is truthy;
  * else 'single-admin' when hasSingleAdmin === true; else 'none'.
  * No other field changes the answer. Use the result only once the contract is supported.
@@ -110,7 +109,7 @@ export function hasNoEnumeratedRolesByDesign(accessModel: AccessModel | null): b
 }
 
 /**
- * Whether the Roles page shows a synthetic admin role and reads getAdminInfo (INV-10):
+ * Whether the Roles page shows a synthetic admin role and reads getAdminInfo:
  * hasTwoStepAdmin is truthy, or hasSingleAdmin === true.
  */
 export function hasAdminRole(capabilities: AccessControlCapabilities | null | undefined): boolean {
@@ -122,7 +121,7 @@ export function hasAdminRole(capabilities: AccessControlCapabilities | null | un
 // =============================================================================
 
 /**
- * Name and description of the admin role (INV-2). The only reader of labels.adminName and
+ * Name and description of the admin role. The only reader of labels.adminName and
  * labels.adminDescription. The adapter's text is used as given, trimmed only.
  * name:        labels.adminName → ADMIN_ROLE_NAME.
  * description: labels.adminDescription → ADMIN_ROLE_DESCRIPTION when hasTwoStepAdmin
@@ -149,12 +148,12 @@ export function resolveAdminRoleText(
 }
 
 /**
- * The synthetic admin role for the Roles page, or null (INV-11).
+ * The synthetic admin role for the Roles page, or null.
  * null when !hasAdminRole(capabilities) or adminInfo is null.
  * With an admin: one member, exactly adminInfo.admin.
  * Without an admin: a role with no members when hasTwoStepAdmin (today's "No Admin (Renounced)"),
- * otherwise null, so a single-admin page shows the no-admin state instead (A3, INV-5).
- * Description priority: user's custom description > adapter > app fallback (INV-2, D4).
+ * otherwise null, so a single-admin page shows the no-admin state instead.
+ * Description priority: user's custom description > adapter > app fallback.
  */
 export function buildAdminRole(input: {
   capabilities: AccessControlCapabilities | null | undefined;
@@ -165,7 +164,7 @@ export function buildAdminRole(input: {
   if (!hasAdminRole(capabilities) || !adminInfo) return null;
 
   const admin = readAdminAddress(adminInfo);
-  // A3: an empty admin role exists only for two-step contracts
+  // An empty admin role exists only for two-step contracts
   if (admin === null && !capabilities?.hasTwoStepAdmin) return null;
 
   const text = resolveAdminRoleText(capabilities);
@@ -182,9 +181,9 @@ export function buildAdminRole(input: {
 }
 
 /**
- * The single admin as an Authorized Accounts row / dashboard count entry, or null (INV-12).
+ * The single admin as an Authorized Accounts row / dashboard count entry, or null.
  * Non-null only when hasSingleAdmin === true and there is an admin. Gated on the flag, not on
- * adminInfo being present, because the admin query is shared by key across pages (INV-10).
+ * adminInfo being present, because the admin query is shared by key across pages.
  */
 export function getSingleAdminAccount(
   capabilities: AccessControlCapabilities | null | undefined,
@@ -201,12 +200,12 @@ export function getSingleAdminAccount(
 // =============================================================================
 
 /**
- * Whether Roles and Authorized Accounts show the no-admin state (INV-27, D1, D2).
+ * Whether Roles and Authorized Accounts show the no-admin state.
  * true only when the contract is supported and either the access model is 'none', or it is
  * 'single-admin' and the admin read settled without error to an object with no admin.
  * false while the admin read is pending, on any error, and when it settled with nothing
- * (that is an error, INV-28), so a failing read never looks like "no admin".
- * Never true for 'standard' (INV-14). The caller still renders loading and error first.
+ * (that is an error), so a failing read never looks like "no admin".
+ * Never true for 'standard'. The caller still renders loading and error first.
  */
 export function deriveNoAdminState(input: {
   isSupported: boolean;

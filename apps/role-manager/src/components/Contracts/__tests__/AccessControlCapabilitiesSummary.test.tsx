@@ -1,8 +1,5 @@
 /**
- * SF-1 sac-recognition: the capability summary shown by Add Contract (success and unsupported).
- *
- * Every test names the invariant it verifies (artifacts/001-sac-support/sf-1-sac-recognition/
- * 03-invariants.md).
+ * The capability summary shown by Add Contract (success and unsupported).
  */
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -44,7 +41,7 @@ afterEach(() => {
 });
 
 describe('AccessControlCapabilitiesSummary', () => {
-  it('INV-1/INV-2/INV-3: issued-asset shape shows the adapter type and feature, nothing else', () => {
+  it('issued-asset shape shows the adapter type and feature, nothing else', () => {
     renderSummary(ISSUED_ASSET_CAPABILITIES);
     expect(screen.getByText('Stellar Asset Contract')).toBeInTheDocument();
     expect(screen.getByText('One-Step Admin Transfer')).toBeInTheDocument();
@@ -54,14 +51,14 @@ describe('AccessControlCapabilitiesSummary', () => {
     expect(screen.queryByText(EMPTY_TEXT)).not.toBeInTheDocument();
   });
 
-  it('INV-1/INV-14: a different adapter label is shown as given', () => {
+  it('a different adapter label is shown as given', () => {
     renderSummary(OTHER_ECOSYSTEM_CAPABILITIES);
     expect(screen.getByText('Example Vault')).toBeInTheDocument();
     expect(screen.getByText('Instant Handover')).toBeInTheDocument();
     expect(screen.queryByText('Stellar Asset Contract')).not.toBeInTheDocument();
   });
 
-  it('INV-2: type badges come before feature badges, features keep adapter order', () => {
+  it('type badges come before feature badges, features keep adapter order', () => {
     const { container } = renderSummary(
       caps({
         hasOwnable: true,
@@ -76,7 +73,7 @@ describe('AccessControlCapabilitiesSummary', () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
-  it('INV-5: a label in both rows renders twice with no duplicate-key warning', () => {
+  it('a label in both rows renders twice with no duplicate-key warning', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderSummary(caps({ labels: { contractType: 'Shared', features: ['Shared', 'shared '] } }));
     expect(screen.getAllByText('Shared')).toHaveLength(2);
@@ -86,7 +83,7 @@ describe('AccessControlCapabilitiesSummary', () => {
     expect(keyWarnings).toEqual([]);
   });
 
-  it('INV-6: placeholder iff both rows empty, never beside a badge', () => {
+  it('placeholder iff both rows empty, never beside a badge', () => {
     const { unmount } = renderSummary(NOTHING_DETECTED_CAPABILITIES);
     expect(screen.getByText(EMPTY_TEXT)).toBeInTheDocument();
     unmount();
@@ -96,13 +93,13 @@ describe('AccessControlCapabilitiesSummary', () => {
     expect(screen.queryByText(EMPTY_TEXT)).not.toBeInTheDocument();
   });
 
-  it('INV-7: named-no-admin shape shows the type badge and the adapter note', () => {
+  it('named-no-admin shape shows the type badge and the adapter note', () => {
     renderSummary(NAMED_NO_ADMIN_CAPABILITIES);
     expect(screen.getByText('Stellar Asset Contract')).toBeInTheDocument();
     expect(screen.getByText(NATIVE_ASSET_NOTE)).toBeInTheDocument();
   });
 
-  it('INV-7: every note renders once, in order; showNotes=false hides them', () => {
+  it('every note renders once, in order; showNotes=false hides them', () => {
     const notes = ['First note.', 'Second note.', 'Third note.'];
     const { container, unmount } = renderSummary(caps({ hasOwnable: true, notes }));
     const items = Array.from(container.querySelectorAll('li')).map((li) => li.textContent);
@@ -113,7 +110,7 @@ describe('AccessControlCapabilitiesSummary', () => {
     expect(screen.queryByText('First note.')).not.toBeInTheDocument();
   });
 
-  it('INV-16: markup in adapter labels and notes is shown as literal text', () => {
+  it('markup in adapter labels and notes is shown as literal text', () => {
     const evil = '<img src=x onerror="window.__pwned=1">';
     const { container } = renderSummary(
       caps({ labels: { contractType: evil, features: [`<b>${evil}</b>`] }, notes: [evil] })
@@ -124,7 +121,7 @@ describe('AccessControlCapabilitiesSummary', () => {
     expect(screen.getByText(`<b>${evil}</b>`)).toBeInTheDocument();
   });
 
-  it('INV-20: a 120-character label and 12 features all render in full and may wrap', () => {
+  it('a 120-character label and 12 features all render in full and may wrap', () => {
     const long = 'L'.repeat(120);
     const features = Array.from({ length: 12 }, (_, i) => `Feature ${i + 1}`);
     renderSummary(caps({ labels: { contractType: long, features } }));

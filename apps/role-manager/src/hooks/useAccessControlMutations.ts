@@ -128,7 +128,7 @@ export interface AcceptOwnershipArgs {
 
 export interface TransferAdminRoleArgs {
   newAdmin: string;
-  /** Omitted for a one-step transfer (SF-3 INV-19). Two-step callers pass a number. */
+  /** Omitted for a one-step transfer. Two-step callers pass a number. */
   expirationBlock?: number;
   executionConfig: ExecutionConfig;
   runtimeApiKey?: string;
@@ -749,7 +749,7 @@ export interface AccessSnapshot {
   /**
    * The admin as the adapter returned it (ui-types `AccessSnapshot.admin`). Present when the
    * adapter reports a single admin, and as `{ admin: null }` for a contract it names that has
-   * nothing to manage. Absent for every other contract (SF-2 INV-30).
+   * nothing to manage. Absent for every other contract.
    */
   admin?: AdminInfo;
   /** Embedded aliases for self-contained round-trip import/export. */
@@ -875,7 +875,7 @@ export function useExportSnapshot(
       };
 
       // The single-admin capability fields are written exactly when the adapter states them,
-      // so a contract whose adapter does not gets the same file as before (SF-2 INV-13).
+      // so a contract whose adapter does not gets the same file as before.
       if (typeof capabilities.hasSingleAdmin === 'boolean') {
         snapshot.capabilities.hasSingleAdmin = capabilities.hasSingleAdmin;
       }
@@ -886,7 +886,7 @@ export function useExportSnapshot(
         snapshot.capabilities.labels = capabilities.labels;
       }
 
-      // SF-2 INV-30: a single-admin contract's file carries the admin, or the export fails.
+      // A single-admin contract's file carries the admin, or the export fails.
       // Decided by this export's own capabilities read; other contracts' files are unchanged.
       if (capabilities.hasSingleAdmin === true) {
         if (!service.getAdminInfo) {
@@ -903,7 +903,7 @@ export function useExportSnapshot(
         };
       } else if (capabilities.hasSingleAdmin === false && getAccessModel(capabilities) === 'none') {
         // The adapter says there is no single admin and reports no other access model: the file
-        // states "no admin" instead of leaving the question open. Nothing is read (INV-10).
+        // states "no admin" instead of leaving the question open. Nothing is read.
         snapshot.admin = { admin: null };
       }
 

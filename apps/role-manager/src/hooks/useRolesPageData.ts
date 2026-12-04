@@ -84,9 +84,9 @@ export interface UseRolesPageDataReturn {
   capabilities: AccessControlCapabilities | null;
   /** Whether contract is supported */
   isSupported: boolean;
-  /** SF-2: how the page presents the contract; null when no contract or capabilities not loaded */
+  /** How the page presents the contract; null when no contract or capabilities not loaded */
   accessModel: AccessModel | null;
-  /** SF-2: render the no-admin state instead of the list/detail layout */
+  /** Render the no-admin state instead of the list/detail layout */
   showNoAdminState: boolean;
 
   /** Loading states */
@@ -171,8 +171,8 @@ export interface UseRolesPageDataReturn {
   refetchAdminInfo: () => Promise<void>;
 
   /**
-   * SF-3: transfer mode and the Transfer Admin action state for the admin role. The only
-   * derivation of both; the row, the role panel and the dialog receive it by props (INV-8).
+   * Transfer mode and the Transfer Admin action state for the admin role. The only
+   * derivation of both; the row, the role panel and the dialog receive it by props.
    */
   adminTransfer: AdminTransferView;
 }
@@ -262,7 +262,7 @@ export function useRolesPageData(): UseRolesPageDataReturn {
   } = useContractOwnership(runtime, contractAddress, isContractRegistered, hasOwnableCapability);
 
   // Feature 016: Admin info fetching (T013)
-  // SF-2 INV-10: fetch when the contract has a two-step admin or a single admin
+  // Fetch when the contract has a two-step admin or a single admin
   const hasTwoStepAdmin = capabilities?.hasTwoStepAdmin ?? false;
   const hasSingleAdmin = capabilities?.hasSingleAdmin === true;
   const {
@@ -290,7 +290,7 @@ export function useRolesPageData(): UseRolesPageDataReturn {
 
   // Current block for expiration countdown (poll when pending transfer exists)
   // Feature 016: Also poll when admin pending transfer exists
-  // SF-2 INV-7 (A2): admin pending state exists only for two-step admin contracts
+  // Admin pending state exists only for two-step admin contracts
   const hasPendingOwnershipTransfer = ownership?.state === 'pending';
   const hasPendingAdminTransfer = hasTwoStepAdmin && adminInfo?.state === 'pending';
   const hasPendingTransfer = hasPendingOwnershipTransfer || hasPendingAdminTransfer;
@@ -310,7 +310,7 @@ export function useRolesPageData(): UseRolesPageDataReturn {
     'ownership',
     { enabled: hasOwnableCapability }
   );
-  // SF-3 INV-24, INV-30: a one-step admin also needs the mode, to rule out a contradiction
+  // A one-step admin also needs the mode, to rule out a contradiction
   const adminTransferMode = getAdminTransferMode(capabilities);
   const { metadata: adminExpirationMetadata, isLoading: isAdminExpirationLoading } =
     useExpirationMetadata(runtime, contractAddress, 'admin', {
@@ -342,8 +342,8 @@ export function useRolesPageData(): UseRolesPageDataReturn {
   }, [capabilities?.hasOwnable, hasOwner, ownership?.owner, customDescriptions]);
 
   // Feature 016: Admin role synthesis (T014)
-  // SF-2: one admin role for two-step and single admins; name and description from the
-  // adapter's labels with app fallbacks; user's custom description wins (INV-2, INV-11)
+  // One admin role for two-step and single admins; name and description from the
+  // adapter's labels with app fallbacks; user's custom description wins
   const customAdminDescription = customDescriptions[ADMIN_ROLE_ID];
   const adminRole = useMemo(
     (): RoleWithDescription | null =>
@@ -424,9 +424,9 @@ export function useRolesPageData(): UseRolesPageDataReturn {
   // Get connected wallet address from wallet state (spec 013)
   const { address: connectedAddress } = useDerivedAccountStatus();
 
-  // SF-3 INV-8: the one derivation of the Transfer Admin action, from the same admin read the
+  // The one derivation of the Transfer Admin action, from the same admin read the
   // page renders. Without an admin role there is no row to put the action on, so the admin
-  // address is withheld even if the shared query cache holds one (A6).
+  // address is withheld even if the shared query cache holds one.
   const adminRoleExists = hasAdminRole(capabilities);
   const transferAdminAddress = adminRoleExists ? (adminInfo?.admin ?? null) : null;
   const transferAdminAddressKind = adminRoleExists ? adminInfo?.adminAddressKind : undefined;
@@ -481,7 +481,7 @@ export function useRolesPageData(): UseRolesPageDataReturn {
   const isWaitingForRegistration = !!selectedContract && !isContractRegistered;
 
   // Feature 016: Include admin loading state
-  // SF-2 INV-29: for a single admin use isPending, so the render in which the query is enabled
+  // For a single admin use isPending, so the render in which the query is enabled
   // but not started shows loading, not an empty page or the no-admin state
   const isLoading =
     isWaitingForRegistration ||
@@ -493,7 +493,7 @@ export function useRolesPageData(): UseRolesPageDataReturn {
   // T051: isRefreshing is true when we have data but are fetching in the background
   const isRefreshing = !isLoading && (isRolesFetching || isOwnershipFetching || isAdminFetching);
 
-  // SF-2 INV-28 (D6, D8): for a single admin, a failed or unreadable admin read is a page error.
+  // For a single admin, a failed or unreadable admin read is a page error.
   // Two-step contracts keep today's silent hide of the admin role.
   const isAdminUnreadable =
     hasSingleAdmin && !isAdminPending && !hasAdminError && adminInfo === null;
@@ -512,7 +512,7 @@ export function useRolesPageData(): UseRolesPageDataReturn {
     !!capabilitiesError ||
     (singleAdminError && (isAdminUnreadable || canRetryAdmin));
 
-  // SF-2: access model and the no-admin state (INV-9, INV-27). Never while anything is loading
+  // Access model and the no-admin state. Never while anything is loading
   // or failed, so a pending or failing read cannot read as "no admin".
   const accessModel = getAccessModel(capabilities);
   const showNoAdminState =
@@ -618,7 +618,7 @@ export function useRolesPageData(): UseRolesPageDataReturn {
   }
 
   // Feature 016: Extract admin-related info
-  // SF-2 INV-7 (A2): pending admin state only for two-step admin contracts, so a one-step admin
+  // Pending admin state only for two-step admin contracts, so a one-step admin
   // never shows a pending transfer or an Accept action, whatever the adapter returns
   const pendingAdminTransfer = hasTwoStepAdmin ? (adminInfo?.pendingTransfer ?? null) : null;
   const adminState = hasTwoStepAdmin ? (adminInfo?.state ?? null) : null;

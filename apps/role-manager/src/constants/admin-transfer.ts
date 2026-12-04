@@ -1,10 +1,10 @@
 /**
- * One-step admin transfer copy (SF-3)
+ * One-step admin transfer copy
  *
  * Every sentence the app shows for an immediate, irreversible admin transfer. The copy is the
  * app's own and generic: it names no ecosystem, contract kind or address format. The adapter
  * contributes one noun, the admin's display name, inside the warning and success sentences and
- * nothing else, so no adapter can weaken the warning (INV-14, design D9).
+ * nothing else, so no adapter can weaken the warning.
  */
 import type { AdminTransferBlockReason } from '../utils/admin-transfer';
 import { ADMIN_ROLE_NAME } from './roles';
@@ -72,7 +72,7 @@ export const ADMIN_TRANSFER_CANCELLED_MESSAGE =
   'The transaction was cancelled. Nothing was sent. You can go back to the form or close the dialog.';
 
 export const ADMIN_TRANSFER_UNCONFIRMED_TITLE = 'Transfer Not Confirmed';
-// States only what the app knows: the read may be failing or the chain may be slow (INV-5)
+// States only what the app knows: the read may be failing or the chain may be slow
 export const ADMIN_TRANSFER_UNCONFIRMED_MESSAGE =
   "The transaction was submitted, but Role Manager could not confirm that the contract's admin is now the address you entered. Check the transaction before trying again.";
 export const ADMIN_TRANSFER_TRANSACTION_LABEL = 'Transaction';

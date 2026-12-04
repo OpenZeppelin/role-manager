@@ -101,7 +101,7 @@ Both journeys:
   `NN-sac-xlm-authorized-accounts`.
 - **Role Changes.** As for USDC. Evidence: `NN-sac-xlm-role-changes`.
 
-Screenshot sets for the spec's flows (artifacts `001-sac-support`, Test Plan): **Add SAC** is
+Screenshot sets by flow: **Add SAC** is
 `add-usdc-filled`, `add-usdc-success`, `sac-usdc-dashboard`; **View admin** is `sac-usdc-roles`,
 `sac-usdc-authorized-accounts`, `sac-usdc-role-changes`; **Native XLM** is the whole `sac-xlm`
 set. The transfer flow is not here: it needs a wallet.
@@ -121,9 +121,9 @@ set. The transfer flow is not here: it needs a wallet.
   `raw.githubusercontent.com`, or the driver's chain read cannot reach the RPC, the journey exits 3.
   The Stellar testnet indexer is not in the warm-up: a SAC reports no history, and that indexer has
   been seen taking 13-27 s per request.
-- **Docker mode needs published packages.** While the app is wired to local preview tarballs
-  (`file:` paths outside the repo), the Docker build cannot install them. Run SAC journeys in dev
-  mode until adapter-stellar and ui-types are published.
+- **Docker mode needs published packages.** The Docker build installs from the registry, so it needs
+  adapter-stellar and ui-types releases that include SAC support. Until those are published, run SAC
+  journeys in dev mode.
 - **Network switch console errors.** Switching the sidebar from Sepolia to Stellar Testnet logs
   `RuntimeDisposedError` from the EVM adapter's service health check in `console-errors.txt`, on
   the base revision too (run `rm-20261203-204947-77894`). It does not fail the journey.

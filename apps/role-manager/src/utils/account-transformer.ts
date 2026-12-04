@@ -45,7 +45,7 @@ interface AccountBuildData {
  *
  * @param enrichedRoles - Role assignments from getCurrentRolesEnriched() or getCurrentRoles()
  * @param ownership - Ownership info from getOwnership(), or null if not available
- * @param admin - The single admin (SF-2, from getSingleAdminAccount), merged like the
+ * @param admin - The single admin (from getSingleAdminAccount), merged like the
  *   owner. Omitted or null gives exactly the two-argument result.
  * @returns Array of AuthorizedAccountView sorted by dateAdded (newest first)
  *
@@ -119,7 +119,7 @@ export function transformRolesToAccounts(
     }
   }
 
-  // SF-2 INV-12: add the single admin like the owner, once, keeping the address case
+  // Add the single admin like the owner, once, keeping the address case
   if (admin) {
     const adminKey = admin.address.toLowerCase();
     const adminRole: RoleBadgeInfo = { id: ADMIN_ROLE_ID, name: admin.roleName };

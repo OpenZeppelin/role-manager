@@ -1,13 +1,11 @@
 /**
- * Ecosystem-agnostic source check (SAC support, SF-1 INV-15; spec "Ecosystem-Agnostic Rule").
+ * Ecosystem-agnostic source check.
  *
  * App source must hold no contract-kind or ecosystem-specific text for this feature: the adapter
- * supplies it. This is the one copy of the word lists. SF-2 and SF-3 extend BANNED_TERMS (the
- * whole tree) and GENERIC_COPY_TERMS (the app's own generic sentences, SF-2 INV-17) here rather
- * than adding a second check. SF-3 INV-14 runs GENERIC_COPY_TERMS over every string of
- * constants/admin-transfer.ts (the one-step admin transfer copy).
- * (artifacts/001-sac-support/sf-1-sac-recognition/03-invariants.md,
- * artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
+ * supplies it. This is the one copy of the word lists. Extend BANNED_TERMS (the whole tree)
+ * and GENERIC_COPY_TERMS (the app's own generic sentences) here rather than adding a second
+ * check. GENERIC_COPY_TERMS also runs over every string of constants/admin-transfer.ts (the
+ * one-step admin transfer copy).
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -33,25 +31,22 @@ interface BannedTerm {
   readonly name: string;
   /** Matched case-insensitively against each source file. */
   readonly pattern: RegExp;
-  /** Which sub-feature added the term, for whoever extends the list. */
-  readonly addedBy: string;
 }
 
 const BANNED_TERMS: readonly BannedTerm[] = [
-  { name: 'Stellar Asset Contract', pattern: /stellar\s+asset\s+contract/i, addedBy: 'SF-1' },
-  { name: 'Asset Admin', pattern: /asset\s+admin/i, addedBy: 'SF-1' },
-  { name: 'native XLM', pattern: /native\s+xlm/i, addedBy: 'SF-1' },
-  { name: 'native asset', pattern: /native\s+asset/i, addedBy: 'SF-1' },
-  { name: 'set_admin', pattern: /set_admin/i, addedBy: 'SF-1' },
-  { name: 'clawback', pattern: /clawback/i, addedBy: 'SF-1' },
-  { name: 'SAC (whole word)', pattern: /\bsac\b/i, addedBy: 'SF-1' },
-  { name: 'XLM (whole word)', pattern: /\bxlm\b/i, addedBy: 'SF-2' },
-  { name: 'issuer', pattern: /issuer/i, addedBy: 'SF-2' },
-  { name: 'trustline', pattern: /trust\s*line/i, addedBy: 'SF-2' },
+  { name: 'Stellar Asset Contract', pattern: /stellar\s+asset\s+contract/i },
+  { name: 'Asset Admin', pattern: /asset\s+admin/i },
+  { name: 'native XLM', pattern: /native\s+xlm/i },
+  { name: 'native asset', pattern: /native\s+asset/i },
+  { name: 'set_admin', pattern: /set_admin/i },
+  { name: 'clawback', pattern: /clawback/i },
+  { name: 'SAC (whole word)', pattern: /\bsac\b/i },
+  { name: 'XLM (whole word)', pattern: /\bxlm\b/i },
+  { name: 'issuer', pattern: /issuer/i },
+  { name: 'trustline', pattern: /trust\s*line/i },
   {
-    name: "declare module '@openzeppelin/ui-types' (type bridge, design D8)",
+    name: "declare module '@openzeppelin/ui-types' (type bridge)",
     pattern: /declare\s+module\s+['"]@openzeppelin\/ui-types['"]/,
-    addedBy: 'SF-1',
   },
 ];
 
@@ -77,7 +72,7 @@ function findBannedTerms(text: string): string[] {
   return BANNED_TERMS.filter((term) => term.pattern.test(text)).map((term) => term.name);
 }
 
-describe('INV-15: app source holds no contract-specific text for this feature', () => {
+describe('app source holds no contract-specific text for this feature', () => {
   it('no banned term appears in apps/role-manager/src outside tests', () => {
     const files = listSourceFiles(SRC_DIR).filter((f) => !isExcluded(relative(SRC_DIR, f)));
     expect(files.length).toBeGreaterThan(50); // the walk really found the source tree
@@ -118,7 +113,7 @@ describe('INV-15: app source holds no contract-specific text for this feature', 
 });
 
 // =============================================================================
-// SF-2 INV-17: the app's own generic copy for single-admin and no-admin views
+// The app's own generic copy for single-admin and no-admin views
 // =============================================================================
 
 /**
@@ -127,30 +122,30 @@ describe('INV-15: app source holds no contract-specific text for this feature', 
  * contract may be shown with. The admin's powers come only from the adapter's adminDescription.
  */
 const GENERIC_COPY_TERMS: readonly BannedTerm[] = [
-  { name: 'stellar', pattern: /stellar/i, addedBy: 'SF-2' },
-  { name: 'asset', pattern: /asset/i, addedBy: 'SF-2' },
-  { name: 'SAC (whole word)', pattern: /\bsac\b/i, addedBy: 'SF-2' },
-  { name: 'XLM', pattern: /xlm/i, addedBy: 'SF-2' },
-  { name: 'native', pattern: /native/i, addedBy: 'SF-2' },
-  { name: 'issuer', pattern: /issuer/i, addedBy: 'SF-2' },
-  { name: 'mint', pattern: /mint/i, addedBy: 'SF-2' },
-  { name: 'clawback', pattern: /claw\s*back/i, addedBy: 'SF-2' },
-  { name: 'trustline', pattern: /trust\s*line/i, addedBy: 'SF-2' },
-  { name: 'OpenZeppelin', pattern: /openzeppelin/i, addedBy: 'SF-2' },
-  { name: 'AccessControl', pattern: /accesscontrol/i, addedBy: 'SF-2' },
-  { name: 'Ownable', pattern: /ownable/i, addedBy: 'SF-2' },
-  { name: 'soroban', pattern: /soroban/i, addedBy: 'SF-3' },
-  { name: 'set_admin', pattern: /set_admin/i, addedBy: 'SF-3' },
-  { name: 'ledger', pattern: /ledger/i, addedBy: 'SF-3' },
-  { name: 'EVM (whole word)', pattern: /\bevm\b/i, addedBy: 'SF-3' },
-  { name: 'ethereum', pattern: /ethereum/i, addedBy: 'SF-3' },
+  { name: 'stellar', pattern: /stellar/i },
+  { name: 'asset', pattern: /asset/i },
+  { name: 'SAC (whole word)', pattern: /\bsac\b/i },
+  { name: 'XLM', pattern: /xlm/i },
+  { name: 'native', pattern: /native/i },
+  { name: 'issuer', pattern: /issuer/i },
+  { name: 'mint', pattern: /mint/i },
+  { name: 'clawback', pattern: /claw\s*back/i },
+  { name: 'trustline', pattern: /trust\s*line/i },
+  { name: 'OpenZeppelin', pattern: /openzeppelin/i },
+  { name: 'AccessControl', pattern: /accesscontrol/i },
+  { name: 'Ownable', pattern: /ownable/i },
+  { name: 'soroban', pattern: /soroban/i },
+  { name: 'set_admin', pattern: /set_admin/i },
+  { name: 'ledger', pattern: /ledger/i },
+  { name: 'EVM (whole word)', pattern: /\bevm\b/i },
+  { name: 'ethereum', pattern: /ethereum/i },
 ];
 
 function findGenericCopyTerms(text: string): string[] {
   return GENERIC_COPY_TERMS.filter((term) => term.pattern.test(text)).map((term) => term.name);
 }
 
-/** The D11 "not supported" sentences as each component renders them, without its title. */
+/** The "not supported" sentences as each component renders them, without its title. */
 function unsupportedSentences(): Record<string, string> {
   const text = (html: string) => html.replace(/<[^>]+>/g, ' ');
   return {
@@ -166,7 +161,7 @@ function unsupportedSentences(): Record<string, string> {
   };
 }
 
-describe('SF-2 INV-17: the app\u2019s generic copy holds no contract-specific word', () => {
+describe('the app\u2019s generic copy holds no contract-specific word', () => {
   it('the single-admin and no-admin constants', () => {
     const constants = {
       SINGLE_ADMIN_ROLE_DESCRIPTION,
@@ -180,7 +175,7 @@ describe('SF-2 INV-17: the app\u2019s generic copy holds no contract-specific wo
     expect(violations).toEqual([]);
   });
 
-  it('the three "not supported" sentences (design D11)', () => {
+  it('the three "not supported" sentences', () => {
     const violations = Object.entries(unsupportedSentences()).flatMap(([name, value]) =>
       findGenericCopyTerms(value).map((term) => `${name}: ${term}`)
     );
@@ -202,7 +197,7 @@ describe('SF-2 INV-17: the app\u2019s generic copy holds no contract-specific wo
     );
   });
 
-  it('the tree-wide list catches the SF-2 additions', () => {
+  it('the tree-wide list catches the later additions', () => {
     expect(findBannedTerms('the XLM issuer and its trust line')).toEqual([
       'XLM (whole word)',
       'issuer',
@@ -213,7 +208,7 @@ describe('SF-2 INV-17: the app\u2019s generic copy holds no contract-specific wo
 });
 
 // =============================================================================
-// SF-3 INV-14: the one-step admin transfer copy
+// The one-step admin transfer copy
 // =============================================================================
 
 const SAMPLE_ADMIN_NAMES = ['Admin', 'Vault Keeper', 'Keeper of the Keys', '', '   '];
@@ -238,7 +233,7 @@ function adminTransferStrings(): Record<string, string> {
   return strings;
 }
 
-describe('SF-3 INV-14: the one-step transfer copy is the app\u2019s, generic, and names no ecosystem', () => {
+describe('the one-step transfer copy is the app\u2019s, generic, and names no ecosystem', () => {
   it('no string of constants/admin-transfer.ts holds a contract-specific word', () => {
     const strings = adminTransferStrings();
     // The walk really found the copy: titles, messages, both sentence builders
@@ -313,7 +308,7 @@ describe('SF-3 INV-14: the one-step transfer copy is the app\u2019s, generic, an
     expect(text).not.toMatch(/transferred|succe/i);
   });
 
-  it('the matcher catches the SF-3 additions', () => {
+  it('the matcher catches the transfer-copy additions', () => {
     expect(findGenericCopyTerms('Enter the expiration ledger for set_admin on Soroban')).toEqual([
       'soroban',
       'set_admin',

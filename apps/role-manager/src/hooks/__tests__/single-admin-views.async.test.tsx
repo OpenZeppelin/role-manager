@@ -1,9 +1,7 @@
 /**
- * SF-2 (sac-admin-views): async, error and interaction behaviour of the three page hooks over a
+ * Async, error and interaction behaviour of the three page hooks over a
  * mocked access-control service (real hooks, real react-query).
- * INV-10, 22, 23, 24, 25, 26, 27, 28, 29; scenarios #5 and #9; the settle-poll option (code
- * OQ-5, commit 8fd912a).
- * (artifacts/001-sac-support/sf-2-sac-admin-views/03-invariants.md)
+ * Also covers the settle-poll option.
  */
 import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -222,10 +220,10 @@ afterEach(() => {
 });
 
 // =============================================================================
-// INV-10, INV-25: who reads the admin, and how often
+// Who reads the admin, and how often
 // =============================================================================
 
-describe('INV-10: the admin is read exactly when a flag says there is one', () => {
+describe('the admin is read exactly when a flag says there is one', () => {
   it.each([
     ['roles', 'Ownable only', OWNABLE_ONLY_CAPABILITIES, 0],
     ['roles', 'AccessControl', ACCESS_CONTROL_CAPABILITIES, 0],
@@ -248,7 +246,7 @@ describe('INV-10: the admin is read exactly when a flag says there is one', () =
   });
 });
 
-describe('INV-25: one shared admin read; no new reads for existing contracts', () => {
+describe('one shared admin read; no new reads for existing contracts', () => {
   it('moving between the three pages within the stale time reads the admin once', async () => {
     const queryClient = createQueryClient();
     const first = mount({ capabilities: ISSUED_ASSET_CAPABILITIES }, ['dashboard'], {
@@ -289,10 +287,10 @@ describe('INV-25: one shared admin read; no new reads for existing contracts', (
 });
 
 // =============================================================================
-// INV-22: selection and the custom description
+// Selection and the custom description
 // =============================================================================
 
-describe('INV-22: role selection and the custom description for a single admin', () => {
+describe('role selection and the custom description for a single admin', () => {
   it('the admin role is selected on load; when the admin goes, selection resets to the no-admin state', async () => {
     let info: AdminInfo = ISSUED_ADMIN_INFO;
     const m = mount({ capabilities: ISSUED_ASSET_CAPABILITIES, adminInfo: async () => info }, [
@@ -348,10 +346,10 @@ describe('INV-22: role selection and the custom description for a single admin',
 });
 
 // =============================================================================
-// INV-23: filters act on the admin row like any row
+// Filters act on the admin row like any row
 // =============================================================================
 
-describe('INV-23: filters on Authorized Accounts', () => {
+describe('filters on Authorized Accounts', () => {
   it('role filter and case-insensitive search keep the row; no match is a zero result, never no-admin', async () => {
     const m = mount({ capabilities: ISSUED_ASSET_CAPABILITIES }, ['accounts']);
     await settled(m);
@@ -380,11 +378,11 @@ describe('INV-23: filters on Authorized Accounts', () => {
 });
 
 // =============================================================================
-// INV-24, INV-28: a failed or unreadable admin is an error with retry (scenario #5)
+// A failed or unreadable admin is an error with retry
 // =============================================================================
 
-describe('INV-28: a single admin that cannot be read is an error, never a page of nothing', () => {
-  it('scenario #5: a rejected admin read shows an error with retry on every page, no role, row or count', async () => {
+describe('a single admin that cannot be read is an error, never a page of nothing', () => {
+  it('a rejected admin read shows an error with retry on every page, no role, row or count', async () => {
     const m = mount({
       capabilities: ISSUED_ASSET_CAPABILITIES,
       adminInfo: async () => {
@@ -425,7 +423,7 @@ describe('INV-28: a single admin that cannot be read is an error, never a page o
     expect(dashboard.rolesCount).toBeNull();
   });
 
-  it('INV-13: a two-step contract whose admin read fails keeps today\u2019s result: no admin role, no page error', async () => {
+  it('a two-step contract whose admin read fails keeps today\u2019s result: no admin role, no page error', async () => {
     const m = mount(
       {
         capabilities: TWO_STEP_ADMIN_CAPABILITIES,
@@ -458,7 +456,7 @@ describe('INV-28: a single admin that cannot be read is an error, never a page o
   });
 });
 
-describe('INV-24: Retry re-reads the admin', () => {
+describe('Retry re-reads the admin', () => {
   it.each(['roles', 'accounts', 'dashboard'] as const)(
     '%s: rejected once, then Retry shows the admin without a reload',
     async (which) => {
@@ -487,7 +485,7 @@ describe('INV-24: Retry re-reads the admin', () => {
 
   it('a failed admin re-read on the dashboard behaves like a failed roles re-read: the cards stay in error with retry', async () => {
     // The real query hooks never reject from refetch (react-query resolves with the error), so
-    // the dashboard's refetch resolves for roles and admin alike. See 05-tests.md, OQ-1.
+    // the dashboard's refetch resolves for roles and admin alike.
     const adminFails = mount(
       {
         capabilities: ISSUED_ASSET_CAPABILITIES,
@@ -524,10 +522,10 @@ describe('INV-24: Retry re-reads the admin', () => {
 });
 
 // =============================================================================
-// INV-27, scenario #9: "no admin" never for a pending or failed read
+// "No admin" never for a pending or failed read
 // =============================================================================
 
-describe('INV-27: no "no admin" and no count while a read is pending or failed', () => {
+describe('no "no admin" and no count while a read is pending or failed', () => {
   it('capabilities failing on a named no-admin contract: an error on both pages and the dashboard, not no-admin', async () => {
     const m = mount({
       capabilities: async () => {
@@ -535,7 +533,7 @@ describe('INV-27: no "no admin" and no count while a read is pending or failed',
       },
     });
     // The dashboard may stay loading while its empty roles read settles (accessModel is null);
-    // INV-27 allows loading or error there, never a number
+    // Loading or error is allowed there, never a number
     await waitFor(() => {
       expect(current(m).roles.isLoading).toBe(false);
       expect(current(m).accounts.isLoading).toBe(false);
@@ -552,7 +550,7 @@ describe('INV-27: no "no admin" and no count while a read is pending or failed',
     expect(dashboard.uniqueAccountsCount).toBeNull();
   });
 
-  it('scenario #9: an AccessControl contract whose capabilities read fails shows an error with retry, not a count', async () => {
+  it('an AccessControl contract whose capabilities read fails shows an error with retry, not a count', async () => {
     let fail = true;
     const m = mount(
       {
@@ -613,10 +611,10 @@ describe('INV-27: no "no admin" and no count while a read is pending or failed',
 });
 
 // =============================================================================
-// INV-29: no empty flash while the admin loads
+// No empty flash while the admin loads
 // =============================================================================
 
-describe('INV-29: no render shows an empty page, the no-admin state or 0 while the admin loads', () => {
+describe('no render shows an empty page, the no-admin state or 0 while the admin loads', () => {
   it.each([
     ['issued asset', ISSUED_ADMIN_INFO],
     ['single admin reading none', NO_ADMIN_INFO],
@@ -660,7 +658,7 @@ describe('INV-29: no render shows an empty page, the no-admin state or 0 while t
   );
 });
 
-describe('INV-29: a paused admin read (offline) is loading, not an empty page', () => {
+describe('a paused admin read (offline) is loading, not an empty page', () => {
   // In react-query v5 an enabled query that can run is isLoading from its first render. Pending
   // without loading happens when the read cannot start, as offline: capabilities and roles come
   // from the cache, the admin read is paused. isPending is what keeps this render loading.
@@ -702,10 +700,10 @@ describe('INV-29: a paused admin read (offline) is loading, not an empty page', 
 });
 
 // =============================================================================
-// INV-26: stable derived role
+// Stable derived role
 // =============================================================================
 
-describe('INV-26: the derived role is stable between renders', () => {
+describe('the derived role is stable between renders', () => {
   it('rerendering with the same inputs keeps the roles array and the admin role by reference', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     let renderCount = 0;
@@ -730,7 +728,7 @@ describe('INV-26: the derived role is stable between renders', () => {
 });
 
 // =============================================================================
-// Settle poll (code OQ-5, commit 8fd912a)
+// Settle poll
 // =============================================================================
 
 describe('settleWhenEmpty: single-admin and no-admin contracts do not wait on the empty-roles poll', () => {

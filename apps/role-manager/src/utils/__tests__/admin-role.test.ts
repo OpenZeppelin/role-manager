@@ -1,7 +1,6 @@
 /**
- * SF-2 (sac-admin-views): unit tests for utils/admin-role.ts.
- * INV-2, INV-9, INV-10, INV-11, INV-14, INV-15, INV-16, INV-27, and the settle-poll helper.
- * (artifacts/001-sac-support/sf-2-sac-admin-views/03-invariants.md)
+ * Unit tests for utils/admin-role.ts.
+ * Also covers the settle-poll helper.
  */
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
@@ -47,10 +46,10 @@ function flagCombination(mask: number): AccessControlCapabilities {
 }
 
 // =============================================================================
-// INV-9: access-model truth table
+// Access-model truth table
 // =============================================================================
 
-describe('INV-9: getAccessModel truth table', () => {
+describe('getAccessModel truth table', () => {
   it('holds over all 16 combinations of the four access flags', () => {
     for (let mask = 0; mask < 16; mask++) {
       const c = flagCombination(mask);
@@ -89,12 +88,12 @@ describe('INV-9: getAccessModel truth table', () => {
     expect(getSingleAdminAccount(c, { admin: ADMIN })).toBeNull();
   });
 
-  it('a single admin beside AccessControl is standard (INV-14)', () => {
+  it('a single admin beside AccessControl is standard', () => {
     expect(getAccessModel(caps({ hasAccessControl: true, hasSingleAdmin: true }))).toBe('standard');
   });
 });
 
-describe('hasNoEnumeratedRolesByDesign (settle poll, code OQ-5)', () => {
+describe('hasNoEnumeratedRolesByDesign (settle poll)', () => {
   it('is true only for single-admin and none', () => {
     expect(hasNoEnumeratedRolesByDesign('single-admin')).toBe(true);
     expect(hasNoEnumeratedRolesByDesign('none')).toBe(true);
@@ -104,10 +103,10 @@ describe('hasNoEnumeratedRolesByDesign (settle poll, code OQ-5)', () => {
 });
 
 // =============================================================================
-// INV-10: hasAdminRole
+// HasAdminRole
 // =============================================================================
 
-describe('INV-10: hasAdminRole', () => {
+describe('hasAdminRole', () => {
   it('equals Boolean(hasTwoStepAdmin) || hasSingleAdmin === true over all 16 combinations', () => {
     for (let mask = 0; mask < 16; mask++) {
       const c = flagCombination(mask);
@@ -125,10 +124,10 @@ describe('INV-10: hasAdminRole', () => {
 });
 
 // =============================================================================
-// INV-2: admin role text
+// Admin role text
 // =============================================================================
 
-describe('INV-2: resolveAdminRoleText priority and source tags', () => {
+describe('resolveAdminRoleText priority and source tags', () => {
   const names: Array<[string, unknown, string | null]> = [
     ['absent', undefined, null],
     ['blank', '   ', null],
@@ -183,7 +182,7 @@ describe('INV-2: resolveAdminRoleText priority and source tags', () => {
     expect(resolveAdminRoleText(c)).toMatchObject({ name: 'aSSet ADMIN', description: long });
   });
 
-  it('INV-13: two-step with no labels equals today’s constants', () => {
+  it('two-step with no labels equals today’s constants', () => {
     expect(resolveAdminRoleText(caps({ hasTwoStepAdmin: true }))).toEqual({
       name: ADMIN_ROLE_NAME,
       description: ADMIN_ROLE_DESCRIPTION,
@@ -194,10 +193,10 @@ describe('INV-2: resolveAdminRoleText priority and source tags', () => {
 });
 
 // =============================================================================
-// INV-11: shape of the synthetic admin role
+// Shape of the synthetic admin role
 // =============================================================================
 
-describe('INV-11: buildAdminRole', () => {
+describe('buildAdminRole', () => {
   const single = caps({ hasSingleAdmin: true });
   const twoStep = caps({ hasTwoStepAdmin: true });
 
@@ -226,7 +225,7 @@ describe('INV-11: buildAdminRole', () => {
     });
   });
 
-  it('A3: without an admin, an empty role only for two-step contracts', () => {
+  it('without an admin, an empty role only for two-step contracts', () => {
     expect(
       buildAdminRole({ capabilities: twoStep, adminInfo: { admin: null, state: 'renounced' } })
         ?.members
@@ -250,10 +249,10 @@ describe('INV-11: buildAdminRole', () => {
 });
 
 // =============================================================================
-// INV-12: getSingleAdminAccount
+// GetSingleAdminAccount
 // =============================================================================
 
-describe('INV-12: getSingleAdminAccount', () => {
+describe('getSingleAdminAccount', () => {
   it('the admin with the resolved name, address unchanged', () => {
     const c = caps({ hasSingleAdmin: true, labels: { adminName: 'Vault Keeper' } });
     expect(getSingleAdminAccount(c, { admin: ADMIN })).toEqual({
@@ -268,10 +267,10 @@ describe('INV-12: getSingleAdminAccount', () => {
 });
 
 // =============================================================================
-// INV-15: total, pure, no mutation
+// Total, pure, no mutation
 // =============================================================================
 
-describe('INV-15: malformed input counts as absent; nothing throws or mutates', () => {
+describe('malformed input counts as absent; nothing throws or mutates', () => {
   const single = caps({ hasSingleAdmin: true });
 
   it.each([
@@ -289,7 +288,7 @@ describe('INV-15: malformed input counts as absent; nothing throws or mutates', 
     ['{}', {}],
     ['{ admin: 42 }', { admin: 42 }],
     ['{ admin: true }', { admin: true }],
-  ])('adminInfo %s is "no admin" in all three admin functions (A1)', (_, raw) => {
+  ])('adminInfo %s is "no admin" in all three admin functions', (_, raw) => {
     const info = adminInfo(raw);
     expect(buildAdminRole({ capabilities: single, adminInfo: info })).toBeNull();
     expect(getSingleAdminAccount(single, info)).toBeNull();
@@ -333,10 +332,10 @@ describe('INV-15: malformed input counts as absent; nothing throws or mutates', 
 });
 
 // =============================================================================
-// INV-27, INV-14: deriveNoAdminState
+// DeriveNoAdminState
 // =============================================================================
 
-describe('INV-27: deriveNoAdminState', () => {
+describe('deriveNoAdminState', () => {
   const base = {
     isSupported: true,
     accessModel: 'single-admin' as AccessModel | null,
@@ -359,7 +358,7 @@ describe('INV-27: deriveNoAdminState', () => {
     expect(deriveNoAdminState({ ...base, accessModel: null })).toBe(false);
   });
 
-  it('INV-14: never true for standard', () => {
+  it('never true for standard', () => {
     expect(deriveNoAdminState({ ...base, accessModel: 'standard' })).toBe(false);
   });
 
@@ -369,10 +368,10 @@ describe('INV-27: deriveNoAdminState', () => {
 });
 
 // =============================================================================
-// INV-16: signatures carry no network, ecosystem or address format
+// Signatures carry no network, ecosystem or address format
 // =============================================================================
 
-describe('INV-16: the pure functions take capabilities, AdminInfo and a description only', () => {
+describe('the pure functions take capabilities, AdminInfo and a description only', () => {
   it('parameter lists', () => {
     expectTypeOf(getAccessModel).parameters.toEqualTypeOf<
       [AccessControlCapabilities | null | undefined]

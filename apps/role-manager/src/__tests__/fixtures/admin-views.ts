@@ -1,10 +1,9 @@
 /**
- * Fixtures and a mocked access-control service for the SF-2 (sac-admin-views) tests.
+ * Fixtures and a mocked access-control service for the single-admin view tests.
  *
  * The hooks and pages run for real over react-query; only the adapter's service, the selected
  * contract, the wallet and local storage are replaced. Each test file still declares its own
  * `vi.mock` calls (vitest hoists them per file); this module holds what those mocks return.
- * (artifacts/001-sac-support/sf-2-sac-admin-views/03-invariants.md)
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi, type Mock } from 'vitest';
@@ -42,10 +41,10 @@ export {
 
 export const CONTRACT_ADDRESS = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
 
-/** The testnet USDC asset's admin is a contract address (spec, "Admin held by a contract"). */
+/** The testnet USDC asset's admin is a contract address. */
 export const CONTRACT_ADMIN = 'CCELIKMY7RQ3BQERWSOQHLIVYC5E3UHLTLDYIO2NVS5XGFEXYER5UWSB';
 
-/** Mixed case on purpose: no view may re-case, checksum or trim it (INV-19). */
+/** Mixed case on purpose: no view may re-case, checksum or trim it. */
 export const MIXED_CASE_ADMIN = '0xAbCdEf0123456789aBcDeF0123456789AbCdEf01';
 
 export const OTHER_ADMIN = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
@@ -53,7 +52,7 @@ export const OTHER_ADMIN = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLL
 export const VAULT_KEEPER_NAME = 'Vault Keeper';
 export const VAULT_KEEPER_DESCRIPTION = 'Holds the vault keys and can rotate them.';
 
-/** Another ecosystem's single-admin contract with its own admin text (scenario #7, INV-16). */
+/** Another ecosystem's single-admin contract with its own admin text. */
 export const VAULT_KEEPER_CAPABILITIES = caps({
   hasSingleAdmin: true,
   hasOneStepAdminTransfer: true,
@@ -64,7 +63,7 @@ export const VAULT_KEEPER_CAPABILITIES = caps({
   },
 });
 
-/** Every contract supported before this initiative is one of these (ui-types 3.6.0 shapes). */
+/** Every contract supported before single-admin support is one of these (ui-types 3.6.0). */
 export const OWNABLE_ONLY_CAPABILITIES = caps({ hasOwnable: true });
 export const ACCESS_CONTROL_CAPABILITIES = caps({
   hasAccessControl: true,
@@ -122,7 +121,7 @@ export interface MockService {
 }
 
 /**
- * An access-control service with the agreed adapter behaviour (spec U3, U6): reads for a
+ * An access-control service with the agreed adapter behaviour: reads for a
  * contract with no roles return an empty list and do not throw.
  */
 export function createMockService(setup: MockServiceSetup = {}): MockService {

@@ -1,5 +1,5 @@
 /**
- * SF-1 sac-recognition: property-based tests for the gate and badge resolution.
+ * Property-based tests for the gate and badge resolution.
  *
  * Inputs are arbitrary JSON-shaped capabilities, as a saved record or a buggy adapter could
  * produce them. Complements the exhaustive loops in capabilities.test.ts and
@@ -47,7 +47,7 @@ const capabilitiesValue = fc
   })
   .map((value) => untrusted({ ...caps(), ...value }));
 
-describe('INV-10 (property): supported ⇔ non-empty type row', () => {
+describe('property: supported ⇔ non-empty type row', () => {
   it('holds for arbitrary capabilities', () => {
     fc.assert(
       fc.property(capabilitiesValue, (c) => {
@@ -58,7 +58,7 @@ describe('INV-10 (property): supported ⇔ non-empty type row', () => {
   });
 });
 
-describe('INV-12 (property): total, non-mutating, normalised', () => {
+describe('property: total, non-mutating, normalised', () => {
   it('never throws or mutates; every badge label is a non-blank trimmed string', () => {
     fc.assert(
       fc.property(capabilitiesValue, (raw) => {
@@ -82,7 +82,7 @@ describe('INV-12 (property): total, non-mutating, normalised', () => {
   });
 });
 
-describe('INV-5 (property): no repeated label within a row', () => {
+describe('property: no repeated label within a row', () => {
   it('labels are unique per row after trim and lower-case', () => {
     fc.assert(
       fc.property(capabilitiesValue, (c) => {
@@ -97,7 +97,7 @@ describe('INV-5 (property): no repeated label within a row', () => {
   });
 });
 
-describe('INV-19 (property): deterministic', () => {
+describe('property: deterministic', () => {
   it('equal input gives equal output', () => {
     fc.assert(
       fc.property(capabilitiesValue, (c) => {

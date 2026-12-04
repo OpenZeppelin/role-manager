@@ -96,7 +96,7 @@ export function ChangesEmptyState({
     );
   }
 
-  // Default: no access control model the app can manage (generic copy, SF-2 D11)
+  // Default: no access control model the app can manage (generic copy)
   return (
     <div className="py-16 px-4">
       <PageEmptyState

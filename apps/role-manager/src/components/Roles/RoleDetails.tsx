@@ -119,7 +119,7 @@ export interface RoleDetailsProps {
   /** Feature 016: Transfer admin action */
   onTransferAdmin?: () => void;
   /**
-   * SF-3: transfer mode and action state for the admin role. Omitted: treated as
+   * Transfer mode and action state for the admin role. Omitted: treated as
    * { mode: 'two-step', action: { kind: 'legacy' } }.
    */
   adminTransfer?: AdminTransferView;
@@ -238,7 +238,7 @@ export function RoleDetails({
     previewType === 'transferOwnership' && role.isOwnerRole && !pendingTransfer;
 
   // Transfer admin: ghost pending transfer (only when no real pending exists)
-  // SF-3 INV-4: a ghost pending transfer exists in two-step mode only
+  // A ghost pending transfer exists in two-step mode only
   const adminTransferMode = adminTransfer?.mode ?? 'two-step';
   const isTransferAdminPreview =
     previewType === 'transferAdmin' &&
@@ -246,7 +246,7 @@ export function RoleDetails({
     !pendingAdminTransfer &&
     adminTransferMode === 'two-step';
 
-  // SF-3 INV-4: a one-step transfer being confirmed marks the outgoing admin row, never a
+  // A one-step transfer being confirmed marks the outgoing admin row, never a
   // pending transfer. The row that already is the new admin gets no mark.
   const isOneStepTransferAdminPreview =
     previewType === 'transferAdmin' && role.isAdminRole && adminTransferMode === 'one-step';

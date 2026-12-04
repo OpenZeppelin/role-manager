@@ -1,10 +1,7 @@
 /**
- * SF-3 (sac-admin-transfer): the Roles page with its real hooks and the real Transfer Admin
+ * The Roles page with its real hooks and the real Transfer Admin
  * dialog over a mocked access-control service. Only the service, the selected contract, the
  * wallet and the address field's renderer are replaced.
- * INV-3, 4, 8, 13, 15, 17, 18, 20, 22, 26, 28, 29; scenarios #1, #3, #4, #6, #7; SC-004,
- * SC-005, SC-008.
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
  */
 import 'fake-indexeddb/auto';
 
@@ -238,11 +235,11 @@ afterEach(() => {
 });
 
 // =============================================================================
-// INV-3: the row shows the action exactly as the action rule says
+// The row shows the action exactly as the action rule says
 // =============================================================================
 
-describe('INV-3: the Transfer Admin control on the admin role’s member row', () => {
-  it('INV-3 (scenario #1): the admin’s own wallet sees one enabled button and no reason text', async () => {
+describe('the Transfer Admin control on the admin role’s member row', () => {
+  it('the admin’s own wallet sees one enabled button and no reason text', async () => {
     renderRoles({ wallet: ADMIN_WALLET });
     await waitForRolesContent();
 
@@ -254,28 +251,28 @@ describe('INV-3: the Transfer Admin control on the admin role’s member row', (
   });
 
   const disabledRows: Array<[string, AdminInfo, string | undefined, string]> = [
-    ['scenario #3: another wallet', ACCOUNT_ADMIN_INFO, BYSTANDER, MSG['not-admin']],
-    ['scenario #3: no wallet', ACCOUNT_ADMIN_INFO, undefined, MSG['no-wallet']],
+    ['another wallet', ACCOUNT_ADMIN_INFO, BYSTANDER, MSG['not-admin']],
+    ['no wallet', ACCOUNT_ADMIN_INFO, undefined, MSG['no-wallet']],
     [
-      'scenario #4: the admin is a contract, another wallet',
+      'the admin is a contract, another wallet',
       { admin: CONTRACT_ADMIN, state: 'active', adminAddressKind: 'contract' },
       BYSTANDER,
       MSG['admin-is-contract'],
     ],
     [
-      'scenario #4: the admin is a contract, no wallet',
+      'the admin is a contract, no wallet',
       { admin: CONTRACT_ADMIN, state: 'active', adminAddressKind: 'contract' },
       undefined,
       MSG['admin-is-contract'],
     ],
     [
-      'scenario #4: kind omitted, another wallet (wallet match only)',
+      'kind omitted, another wallet (wallet match only)',
       { admin: CONTRACT_ADMIN, state: 'active' },
       BYSTANDER,
       MSG['not-admin'],
     ],
     [
-      'scenario #4: kind omitted, no wallet',
+      'kind omitted, no wallet',
       { admin: CONTRACT_ADMIN, state: 'active' },
       undefined,
       MSG['no-wallet'],
@@ -283,7 +280,7 @@ describe('INV-3: the Transfer Admin control on the admin role’s member row', (
   ];
 
   it.each(disabledRows)(
-    'INV-3 (%s): one disabled button with the reason as visible, linked text',
+    '%s: one disabled button with the reason as visible, linked text',
     async (_, adminInfo, wallet, message) => {
       const { mock } = renderRoles({ wallet, adminInfo });
       await waitForRolesContent();
@@ -301,13 +298,13 @@ describe('INV-3: the Transfer Admin control on the admin role’s member row', (
     }
   );
 
-  it('INV-3 (scenario #4): with the kind omitted, a matching wallet is enabled', async () => {
+  it('with the kind omitted, a matching wallet is enabled', async () => {
     renderRoles({ wallet: CONTRACT_ADMIN, adminInfo: { admin: CONTRACT_ADMIN, state: 'active' } });
     await waitForRolesContent();
     expect(rowButton()).toBeEnabled();
   });
 
-  it('INV-3 (scenario #7): the named no-admin shape has no Transfer control anywhere', async () => {
+  it('the named no-admin shape has no Transfer control anywhere', async () => {
     renderRoles({
       wallet: ADMIN_WALLET,
       capabilities: NAMED_NO_ADMIN_CAPABILITIES,
@@ -323,7 +320,7 @@ describe('INV-3: the Transfer Admin control on the admin role’s member row', (
     ['the admin’s wallet', ADMIN_WALLET],
     ['another wallet', BYSTANDER],
   ])(
-    'INV-3: both transfer flags, %s: one disabled button with the unsupported reason',
+    'both transfer flags, %s: one disabled button with the unsupported reason',
     async (_, wallet) => {
       renderRoles({
         wallet,
@@ -340,15 +337,15 @@ describe('INV-3: the Transfer Admin control on the admin role’s member row', (
 });
 
 // =============================================================================
-// INV-4: one-step mode never shows a pending transfer
+// One-step mode never shows a pending transfer
 // =============================================================================
 
-describe('INV-4: no pending state in one-step mode', () => {
+describe('no pending state in one-step mode', () => {
   it.each([
     ['the admin’s wallet', ADMIN_WALLET],
     ['the "pending" admin’s wallet', NEW_ADMIN],
   ])(
-    'INV-4: an adapter-sent pending transfer shows no panel, Accept or Cancel-transfer, for %s',
+    'an adapter-sent pending transfer shows no panel, Accept or Cancel-transfer, for %s',
     async (_, wallet) => {
       renderRoles({
         wallet,
@@ -371,11 +368,11 @@ describe('INV-4: no pending state in one-step mode', () => {
 });
 
 // =============================================================================
-// Scenario #1: the whole transfer, and what the page shows afterwards
+// The whole transfer, and what the page shows afterwards
 // =============================================================================
 
-describe('scenario #1: a confirmed transfer', () => {
-  it('scenario #1 (INV-19, INV-26, INV-29, SC-005): one call, success once the admin is the new address, then the page offers nothing stale', async () => {
+describe('a confirmed transfer', () => {
+  it('one call, success once the admin is the new address, then the page offers nothing stale', async () => {
     const admin = movableAdmin(ACCOUNT_ADMIN_INFO);
     const page = renderRoles({ wallet: ADMIN_WALLET, adminInfo: admin.read });
     // The chain applies the transfer when the transaction is sent
@@ -405,7 +402,7 @@ describe('scenario #1: a confirmed transfer', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(transferDialog()).toBeNull());
 
-    // INV-29: the new admin under the same role, the old one gone, nothing pending, and the
+    // The new admin under the same role, the old one gone, nothing pending, and the
     // sender's wallet can no longer open the dialog
     expect(screen.getByText('Assigned Accounts (1)')).toBeInTheDocument();
     expect(screen.getAllByText(NEW_ADMIN).length).toBeGreaterThan(0);
@@ -423,7 +420,7 @@ describe('scenario #1: a confirmed transfer', () => {
     expect(page.mock.transferAdminRole).toHaveBeenCalledTimes(1);
   });
 
-  it('INV-29: when the new admin is a contract, the sender’s wallet reads the admin-is-contract reason', async () => {
+  it('when the new admin is a contract, the sender’s wallet reads the admin-is-contract reason', async () => {
     const admin = movableAdmin(ACCOUNT_ADMIN_INFO);
     const page = renderRoles({ wallet: ADMIN_WALLET, adminInfo: admin.read });
     page.mock.transferAdminRole.mockImplementation(async (_contract: string, next: string) => {
@@ -445,11 +442,11 @@ describe('scenario #1: a confirmed transfer', () => {
 });
 
 // =============================================================================
-// INV-26: "Admin Transferred" needs the contract's admin, not the call
+// "Admin Transferred" needs the contract's admin, not the call
 // =============================================================================
 
-describe('INV-26: a resolved call alone is not success', () => {
-  it('INV-26 (INV-5, INV-27): the admin never changes → "Confirming…", then "Transfer Not Confirmed" with the id and no retry', async () => {
+describe('a resolved call alone is not success', () => {
+  it('the admin never changes → "Confirming…", then "Transfer Not Confirmed" with the id and no retry', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const page = renderRoles({ wallet: ADMIN_WALLET });
     page.mock.transferAdminRole.mockResolvedValue({ id: 'tx-unconfirmed' });
@@ -484,11 +481,11 @@ describe('INV-26: a resolved call alone is not success', () => {
 });
 
 // =============================================================================
-// INV-28 (scenario #6): rejection and failure leave the truth on the page
+// Rejection and failure leave the truth on the page
 // =============================================================================
 
-describe('INV-28: a rejected signature or a failed transaction', () => {
-  it('INV-28 (scenario #6, INV-20): a rejection shows the cancelled state, the row keeps the old admin, and Back needs a new tick', async () => {
+describe('a rejected signature or a failed transaction', () => {
+  it('a rejection shows the cancelled state, the row keeps the old admin, and Back needs a new tick', async () => {
     const page = renderRoles({ wallet: ADMIN_WALLET });
     page.mock.transferAdminRole.mockRejectedValue(new Error(USER_REJECTION_MESSAGE));
     await waitForRolesContent();
@@ -514,7 +511,7 @@ describe('INV-28: a rejected signature or a failed transaction', () => {
     expect(rowButton()).toBeEnabled();
   });
 
-  it('INV-28 (scenario #6, INV-20): a failure shows "Transfer Failed" with the adapter’s message, the row is unchanged, and Try Again sends nothing', async () => {
+  it('a failure shows "Transfer Failed" with the adapter’s message, the row is unchanged, and Try Again sends nothing', async () => {
     const page = renderRoles({ wallet: ADMIN_WALLET });
     page.mock.transferAdminRole.mockRejectedValue(new Error('Simulation failed: HostError'));
     await waitForRolesContent();
@@ -549,15 +546,15 @@ describe('INV-28: a rejected signature or a failed transaction', () => {
 });
 
 // =============================================================================
-// INV-8, INV-18: an open form follows the page's action
+// An open form follows the page's action
 // =============================================================================
 
-describe('INV-18: nothing is sent while the action is not enabled', () => {
+describe('nothing is sent while the action is not enabled', () => {
   it.each([
     ['switches to another account', BYSTANDER, MSG['not-admin']],
     ['disconnects', undefined, MSG['no-wallet']],
   ])(
-    'INV-8, INV-18 (SC-004): the wallet %s with the form open and ticked → alert, submit disabled, nothing sent',
+    'the wallet %s with the form open and ticked → alert, submit disabled, nothing sent',
     async (_, nextWallet, message) => {
       const page = renderRoles({ wallet: ADMIN_WALLET });
       await waitForRolesContent();
@@ -577,7 +574,7 @@ describe('INV-18: nothing is sent while the action is not enabled', () => {
     }
   );
 
-  it('INV-8, INV-18: the admin changes on chain with the form open → the form is disabled and nothing is sent', async () => {
+  it('the admin changes on chain with the form open → the form is disabled and nothing is sent', async () => {
     const admin = movableAdmin(ACCOUNT_ADMIN_INFO);
     const page = renderRoles({ wallet: ADMIN_WALLET, adminInfo: admin.read });
     await waitForRolesContent();
@@ -600,11 +597,11 @@ describe('INV-18: nothing is sent while the action is not enabled', () => {
 });
 
 // =============================================================================
-// INV-17: nothing is sent without an acknowledgment of the exact address
+// Nothing is sent without an acknowledgment of the exact address
 // =============================================================================
 
-describe('INV-17: no path around the acknowledgment', () => {
-  it('INV-17 (SC-004, scenario #2): a valid address with no tick → Enter in the field and a form submit send nothing', async () => {
+describe('no path around the acknowledgment', () => {
+  it('a valid address with no tick → Enter in the field and a form submit send nothing', async () => {
     const page = renderRoles({ wallet: ADMIN_WALLET });
     await waitForRolesContent();
     const dialog = await openDialog();
@@ -623,7 +620,7 @@ describe('INV-17: no path around the acknowledgment', () => {
     expect(within(dialog).queryByText(/transfer failed/i)).toBeNull();
   });
 
-  it('INV-17 (INV-9): tick, edit one character, submit → nothing; restoring the exact address restores the tick', async () => {
+  it('tick, edit one character, submit → nothing; restoring the exact address restores the tick', async () => {
     const page = renderRoles({ wallet: ADMIN_WALLET });
     await waitForRolesContent();
     const dialog = await openDialog();
@@ -644,7 +641,7 @@ describe('INV-17: no path around the acknowledgment', () => {
     expect(submitButton(dialog)).toBeEnabled();
   });
 
-  it('INV-17 (scenario #5): the current admin’s address and an invalid address are refused with a message and send nothing', async () => {
+  it('the current admin’s address and an invalid address are refused with a message and send nothing', async () => {
     const page = renderRoles({ wallet: ADMIN_WALLET });
     await waitForRolesContent();
     const dialog = await openDialog();
@@ -671,10 +668,10 @@ describe('INV-17: no path around the acknowledgment', () => {
 });
 
 // =============================================================================
-// INV-22: the dialog is open only when there is a transfer mode to run
+// The dialog is open only when there is a transfer mode to run
 // =============================================================================
 
-describe('INV-22: no dialog for contradictory or absent transfer capabilities', () => {
+describe('no dialog for contradictory or absent transfer capabilities', () => {
   const CONFLICT = caps({ ...ISSUED_ASSET_CAPABILITIES, hasTwoStepAdmin: true });
   const SINGLE_ADMIN_NO_TRANSFER = caps({ hasSingleAdmin: true });
 
@@ -682,7 +679,7 @@ describe('INV-22: no dialog for contradictory or absent transfer capabilities', 
     ['conflict', CONFLICT],
     ['none', SINGLE_ADMIN_NO_TRANSFER],
   ])(
-    'INV-22: mode %s with the admin’s wallet → activating every button opens no transfer dialog and sends nothing',
+    'mode %s with the admin’s wallet → activating every button opens no transfer dialog and sends nothing',
     async (_, capabilities) => {
       const { mock } = renderRoles({ wallet: ADMIN_WALLET, capabilities });
       await waitForRolesContent();
@@ -700,7 +697,7 @@ describe('INV-22: no dialog for contradictory or absent transfer capabilities', 
     }
   );
 
-  it('INV-22: ?role=CONTRACT_ADMIN selects the role and opens nothing in one-step mode', async () => {
+  it('?role=CONTRACT_ADMIN selects the role and opens nothing in one-step mode', async () => {
     const { mock } = renderRoles({ wallet: ADMIN_WALLET, path: '/roles?role=CONTRACT_ADMIN' });
     await waitForRolesContent();
     expect(screen.getByText('Assigned Accounts (1)')).toBeInTheDocument();
@@ -730,7 +727,7 @@ describe('INV-22: no dialog for contradictory or absent transfer capabilities', 
     return { page, report };
   }
 
-  it('INV-22: the one-step dialog open on its form closes when the capabilities become contradictory, and sends nothing', async () => {
+  it('the one-step dialog open on its form closes when the capabilities become contradictory, and sends nothing', async () => {
     const { page, report } = await openThenContradict();
     await report(CONFLICT);
 
@@ -747,7 +744,7 @@ describe('INV-22: no dialog for contradictory or absent transfer capabilities', 
 
   // The dialog's content stays mounted for its closing render (and, in a browser, for the exit
   // animation). The block-time read belongs to the two-step form only, so it counts its renders.
-  it('INV-22: the two-step form is never rendered when the capabilities become contradictory', async () => {
+  it('the two-step form is never rendered when the capabilities become contradictory', async () => {
     const { report } = await openThenContradict();
     const before = h.blockTimeReads;
     await report(CONFLICT);
@@ -755,7 +752,7 @@ describe('INV-22: no dialog for contradictory or absent transfer capabilities', 
     expect(h.blockTimeReads).toBe(before);
   });
 
-  it('INV-22: the dialog does not reopen by itself when the capabilities become one-step again, and a new visit starts empty', async () => {
+  it('the dialog does not reopen by itself when the capabilities become one-step again, and a new visit starts empty', async () => {
     const { page, report } = await openThenContradict();
     const before = h.blockTimeReads;
     await report(CONFLICT);
@@ -778,10 +775,10 @@ describe('INV-22: no dialog for contradictory or absent transfer capabilities', 
 });
 
 // =============================================================================
-// INV-13 (SC-008): the flow depends on the adapter's answers only
+// The flow depends on the adapter's answers only
 // =============================================================================
 
-describe('INV-13: another ecosystem’s adapter gets the same flow', () => {
+describe('another ecosystem’s adapter gets the same flow', () => {
   interface FlowResult {
     rowBefore: { disabled: boolean; description: string | null };
     warning: string;
@@ -840,7 +837,7 @@ describe('INV-13: another ecosystem’s adapter gets the same flow', () => {
     return result;
   }
 
-  it('INV-13 (SC-008): a non-Stellar network with its own admin name and address shape runs the full path', async () => {
+  it('a non-Stellar network with its own admin name and address shape runs the full path', async () => {
     const result = await runFullPath(EVM_NETWORK);
 
     expect(result.rowBefore).toEqual({ disabled: false, description: null });
@@ -850,7 +847,7 @@ describe('INV-13: another ecosystem’s adapter gets the same flow', () => {
     expect(result.rowAfter).toEqual({ disabled: true, description: MSG['not-admin'] });
   });
 
-  it('INV-13: equal adapter answers under a Stellar-tagged and an EVM-tagged network give the same row, copy and call', async () => {
+  it('equal adapter answers under a Stellar-tagged and an EVM-tagged network give the same row, copy and call', async () => {
     const evm = await runFullPath(EVM_NETWORK);
     document.body.innerHTML = '';
     _resetPollStatesForTesting();
@@ -860,11 +857,11 @@ describe('INV-13: another ecosystem’s adapter gets the same flow', () => {
 });
 
 // =============================================================================
-// INV-15: adapter text is rendered as text
+// Adapter text is rendered as text
 // =============================================================================
 
-describe('INV-15: everything from outside is text', () => {
-  it('INV-15: a markup-looking admin name shows as characters inside the warning', async () => {
+describe('everything from outside is text', () => {
+  it('a markup-looking admin name shows as characters inside the warning', async () => {
     const name = '<img src=x onerror=alert(1)>';
     renderRoles({
       wallet: ADMIN_WALLET,

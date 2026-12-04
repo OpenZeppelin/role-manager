@@ -434,8 +434,7 @@ describe('useContractCapabilities', () => {
     });
   });
 
-  // SF-1 sac-recognition (artifacts/001-sac-support/sf-1-sac-recognition/03-invariants.md)
-  describe('INV-13: one definition of "supported"', () => {
+  describe('one definition of "supported"', () => {
     it.each<[string, AccessControlCapabilities, boolean]>([
       ['issued asset (single admin, named)', ISSUED_ASSET_CAPABILITIES, true],
       ['named, no admin', NAMED_NO_ADMIN_CAPABILITIES, true],
@@ -482,7 +481,7 @@ describe('useContractCapabilities', () => {
       });
     });
 
-    it('is false after a failed read (INV-22)', async () => {
+    it('is false after a failed read', async () => {
       const mockService = createMockAccessControlService({
         getCapabilities: vi.fn().mockRejectedValue(new Error('RPC unavailable')),
       });

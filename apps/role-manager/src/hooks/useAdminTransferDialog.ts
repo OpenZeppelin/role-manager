@@ -12,7 +12,7 @@
  *
  * Follows the useOwnershipTransferDialog pattern from spec 015.
  *
- * Updated by SF-3 (one-step admin transfer): with `transferMode: 'one-step'` the transfer is
+ * One-step admin transfer: with `transferMode: 'one-step'` the transfer is
  * immediate and cannot be undone, so this hook sends only from the form, only for the exact
  * address the user acknowledged, only while the page's action is enabled, and reports success
  * only once the contract's admin is the submitted address. Two-step mode is unchanged.
@@ -119,7 +119,7 @@ export interface UseAdminTransferDialogReturn {
   backToForm: () => void;
 }
 
-/** A one-step submission, bound to the contract it was sent to (INV-25). */
+/** A one-step submission, bound to the contract it was sent to. */
 interface OneStepSubmission {
   readonly contractKey: string;
   readonly contractAddress: string;
@@ -186,7 +186,7 @@ export function useAdminTransferDialog(
 
   const { selectedContract, runtime } = useSelectedContract();
   const contractAddress = selectedContract?.address ?? '';
-  // Identifies the selected contract on its network, to bind a submission to it (INV-25)
+  // Identifies the selected contract on its network, to bind a submission to it
   const contractKey = selectedContract?.id ?? contractAddress;
   const queryClient = useQueryClient();
 
@@ -201,7 +201,7 @@ export function useAdminTransferDialog(
   const { metadata: expirationMetadata } = useExpirationMetadata(runtime, contractAddress, 'admin');
 
   // Derive whether expiration input is required from adapter metadata.
-  // SF-3 INV-1: a one-step transfer has no expiration, whatever the metadata says
+  // A one-step transfer has no expiration, whatever the metadata says
   const needsExpirationInput = !isOneStep && requiresExpirationInput(expirationMetadata);
 
   // Current block polling — only when expiration input is needed for validation
@@ -224,7 +224,7 @@ export function useAdminTransferDialog(
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // =============================================================================
-  // One-Step State (SF-3)
+  // One-Step State
   // =============================================================================
 
   const [oneStepErrorKind, setOneStepErrorKind] = useState<AdminTransferErrorKind | null>(null);
@@ -232,15 +232,15 @@ export function useAdminTransferDialog(
   const [transactionId, setTransactionId] = useState<string | null>(null);
 
   // The step as of the last one-step transition, readable in the same tick it was set. State
-  // alone would let two submits in one tick both see 'form' (INV-19).
+  // alone would let two submits in one tick both see 'form'.
   const oneStepStepRef = useRef<DialogTransactionStep>('form');
   // The submission in flight. Its identity is the token every late result is checked against,
-  // so a result that belongs to an earlier submission or an earlier open is ignored (INV-24).
+  // so a result that belongs to an earlier submission or an earlier open is ignored.
   const submissionRef = useRef<OneStepSubmission | null>(null);
   const deadlineTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // The latest action, admin and callback, so a submit captured by an earlier render still
-  // judges by what the page shows now (INV-18)
+  // judges by what the page shows now
   const latestRef = useRef({ transferAction, currentAdmin, onSuccess });
   useEffect(() => {
     latestRef.current = { transferAction, currentAdmin, onSuccess };
@@ -269,7 +269,7 @@ export function useAdminTransferDialog(
 
   /**
    * Ends the read-back wait when the contract's admin decides it. The only place a one-step
-   * transfer becomes 'success' (INV-21, INV-26).
+   * transfer becomes 'success'.
    */
   const settleReadBack = useCallback(
     (submission: OneStepSubmission, admin: string | null | undefined, deadlineReached: boolean) => {
@@ -360,15 +360,15 @@ export function useAdminTransferDialog(
   );
 
   // =============================================================================
-  // One-Step Submit and Read-Back (SF-3)
+  // One-Step Submit and Read-Back
   // =============================================================================
 
   const submitOneStep = useCallback(
     async (data: TransferAdminFormData) => {
-      // INV-19 (A7): one transaction per visit to the form; a double click sends nothing more
+      // One transaction per visit to the form; a double click sends nothing more
       if (oneStepStepRef.current !== 'form') return;
 
-      // INV-17, INV-18: the second lock, independent of the form's disabled button. Judged by
+      // The second lock, independent of the form's disabled button. Judged by
       // the latest action and admin, and by the exact address that was acknowledged.
       const { transferAction: latestAction, currentAdmin: latestAdmin } = latestRef.current;
       const refusal = validateOneStepSubmission({
@@ -393,7 +393,7 @@ export function useAdminTransferDialog(
 
       let result: OperationResult;
       try {
-        // INV-19: no expiration, wallet execution only
+        // No expiration, wallet execution only
         result = await transferAdminRole.mutateAsync({
           newAdmin: submission.submittedAdmin,
           executionConfig: { method: 'eoa', allowAny: true } as ExecutionConfig,
@@ -408,7 +408,7 @@ export function useAdminTransferDialog(
         }
 
         goToOneStepStep('error', 'failed', err.message);
-        // INV-28: show whatever the chain holds; the dialog does not reinterpret the error
+        // Show whatever the chain holds; the dialog does not reinterpret the error
         queryClient
           .refetchQueries({ queryKey: queryKeys.contractAdminInfo(submission.contractAddress) })
           .catch((refetchError: unknown) => {
@@ -423,8 +423,8 @@ export function useAdminTransferDialog(
       submission.transactionId = typeof result?.id === 'string' ? result.id : null;
       setTransactionId(submission.transactionId);
       trackAdminTransferInitiated(getAnalyticsNetworkContext(runtime));
-      // The mutation resolving is not success (INV-26). The read-back effect below looks at
-      // the admin at once and on every change; this timer bounds the wait (INV-27).
+      // The mutation resolving is not success. The read-back effect below looks at
+      // the admin at once and on every change; this timer bounds the wait.
       goToOneStepStep('confirming');
 
       clearDeadlineTimer();
@@ -525,7 +525,7 @@ export function useAdminTransferDialog(
   // FR-028b: Re-validate expiration against current block before submission
   // =============================================================================
 
-  // SF-3 INV-20: in one-step mode nothing re-submits without the form. Only the cancelled and
+  // In one-step mode nothing re-submits without the form. Only the cancelled and
   // failed steps lead back; the unconfirmed step is left by closing the dialog.
   const backToForm = useCallback(() => {
     if (step !== 'cancelled' && !(step === 'error' && oneStepErrorKind !== 'unconfirmed')) return;
@@ -582,7 +582,7 @@ export function useAdminTransferDialog(
     setStep('form');
     setErrorMessage(null);
     lastFormDataRef.current = null;
-    // SF-3: forget the one-step submission, so no late result or timer touches a later visit
+    // Forget the one-step submission, so no late result or timer touches a later visit
     submissionRef.current = null;
     clearDeadlineTimer();
     oneStepStepRef.current = 'form';
@@ -593,10 +593,10 @@ export function useAdminTransferDialog(
   }, [transferAdminRole, clearDeadlineTimer]);
 
   // =============================================================================
-  // One-Step Read-Back Effects (SF-3)
+  // One-Step Read-Back Effects
   // =============================================================================
 
-  // INV-25: a submission belongs to the contract it was sent to. If another contract is
+  // A submission belongs to the contract it was sent to. If another contract is
   // selected before the dialog is done, reset and close; never compare the other contract's admin.
   // Declared before the read-back effect so it runs first in the same commit.
   useEffect(() => {
@@ -607,7 +607,7 @@ export function useAdminTransferDialog(
     }
   }, [contractKey, reset, onClose]);
 
-  // INV-27: look at the admin on entering 'confirming' and on every change of it
+  // Look at the admin on entering 'confirming' and on every change of it
   useEffect(() => {
     if (step !== 'confirming') return;
     const submission = submissionRef.current;
@@ -615,7 +615,7 @@ export function useAdminTransferDialog(
     settleReadBack(submission, currentAdmin, false);
   }, [step, currentAdmin, contractKey, settleReadBack]);
 
-  // INV-24: nothing left behind on unmount
+  // Nothing left behind on unmount
   useEffect(
     () => () => {
       submissionRef.current = null;
@@ -654,7 +654,7 @@ export function useAdminTransferDialog(
     isNetworkError,
     expirationMetadata,
 
-    // SF-3: non-null exactly when step is 'error'; two-step only ever reports 'failed'
+    // Non-null exactly when step is 'error'; two-step only ever reports 'failed'
     errorKind: step === 'error' ? (oneStepErrorKind ?? 'failed') : null,
     submittedAdmin,
     transactionId,

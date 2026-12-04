@@ -1,10 +1,10 @@
 /**
- * NoAdminState Component (single-admin views, SF-2)
+ * NoAdminState Component (single-admin views)
  *
  * Empty state for a supported contract that has nothing to manage: the adapter reports no
  * access model, or a single admin that reads as none. Shows the app's generic sentence, then
- * the adapter's notes explaining why. It offers no action: there is nothing to retry or manage
- * (INV-4). Used by the Roles and Authorized Accounts pages.
+ * the adapter's notes explaining why. It offers no action: there is nothing to retry or manage.
+ * Used by the Roles and Authorized Accounts pages.
  */
 import { ShieldOff } from 'lucide-react';
 

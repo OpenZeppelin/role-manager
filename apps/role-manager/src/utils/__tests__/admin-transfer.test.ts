@@ -1,8 +1,7 @@
 /**
- * SF-3 (sac-admin-transfer): the admin transfer rules as tables.
- * INV-6 (mode truth table), INV-7 (action rule), INV-10 (submission guard), INV-11 (read-back),
- * INV-12 (total, pure, no mutation), INV-13 (no network or address-format input).
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
+ * The admin transfer rules as tables.
+ * Covers: mode truth table, action rule, submission guard, read-back,
+ * Covers: total, pure, no mutation, no network or address-format input.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -45,10 +44,9 @@ function disabled(reason: AdminTransferBlockReason): AdminTransferAction {
 }
 
 // =============================================================================
-// INV-6
 // =============================================================================
 
-describe('INV-6: getAdminTransferMode truth table', () => {
+describe('getAdminTransferMode truth table', () => {
   it.each<[string, AccessControlCapabilities | null | undefined, AdminTransferMode]>([
     ['null', null, 'none'],
     ['undefined', undefined, 'none'],
@@ -108,7 +106,7 @@ describe('INV-6: getAdminTransferMode truth table', () => {
     ['"true"', 'true'],
     ['an object', {}],
   ])(
-    'a truthy non-boolean hasTwoStepAdmin (%s) counts as two-step, so one-step never coexists with pending state (A1)',
+    'a truthy non-boolean hasTwoStepAdmin (%s) counts as two-step, so one-step never coexists with pending state',
     (_, value) => {
       expect(getAdminTransferMode(untrusted({ ...caps(), hasTwoStepAdmin: value }))).toBe(
         'two-step'
@@ -135,10 +133,9 @@ describe('INV-6: getAdminTransferMode truth table', () => {
 });
 
 // =============================================================================
-// INV-7
 // =============================================================================
 
-describe('INV-7: getAdminTransferAction, the expected-results table', () => {
+describe('getAdminTransferAction, the expected-results table', () => {
   it.each<[string, Partial<ActionInput>, AdminTransferAction]>([
     ['issued asset, admin’s wallet', {}, { kind: 'enabled' }],
     [
@@ -166,7 +163,7 @@ describe('INV-7: getAdminTransferAction, the expected-results table', () => {
       { kind: 'enabled' },
     ],
     [
-      'kind omitted, another wallet (scenario #4: gated on the match only)',
+      'kind omitted, another wallet (gated on the match only)',
       { adminAddressKind: undefined, connectedAddress: OTHER },
       disabled('not-admin'),
     ],
@@ -188,7 +185,7 @@ describe('INV-7: getAdminTransferAction, the expected-results table', () => {
       disabled('unsupported'),
     ],
     [
-      'expiration loading, admin’s wallet (INV-30)',
+      'expiration loading, admin’s wallet',
       { expirationMode: undefined, isExpirationLoading: true },
       disabled('checking'),
     ],
@@ -275,7 +272,6 @@ describe('INV-7: getAdminTransferAction, the expected-results table', () => {
 });
 
 // =============================================================================
-// INV-10
 // =============================================================================
 
 type GuardInput = Parameters<typeof validateOneStepSubmission>[0];
@@ -290,7 +286,7 @@ function guardInput(overrides: Partial<GuardInput> = {}): GuardInput {
   };
 }
 
-describe('INV-10: validateOneStepSubmission verdict table', () => {
+describe('validateOneStepSubmission verdict table', () => {
   it('passes only when enabled, non-blank, not the admin and acknowledged exactly', () => {
     expect(validateOneStepSubmission(guardInput())).toBeNull();
   });
@@ -383,7 +379,6 @@ describe('INV-10: validateOneStepSubmission verdict table', () => {
 });
 
 // =============================================================================
-// INV-11
 // =============================================================================
 
 type ReadBackInput = Parameters<typeof evaluateAdminReadBack>[0];
@@ -398,7 +393,7 @@ function readBack(overrides: Partial<ReadBackInput> = {}): ReadBackInput {
   };
 }
 
-describe('INV-11: evaluateAdminReadBack verdict table', () => {
+describe('evaluateAdminReadBack verdict table', () => {
   it.each<[string, Partial<ReadBackInput>, ReturnType<typeof evaluateAdminReadBack>]>([
     ['admin is the submitted address', { currentAdmin: OTHER }, 'confirmed'],
     [
@@ -444,10 +439,9 @@ describe('INV-11: evaluateAdminReadBack verdict table', () => {
 });
 
 // =============================================================================
-// INV-12
 // =============================================================================
 
-describe('INV-12: the rule functions are total, pure and do not mutate', () => {
+describe('the rule functions are total, pure and do not mutate', () => {
   it('isSameAddress: trimmed, case-insensitive, never true for a missing side', () => {
     expect(isSameAddress(ADMIN, ADMIN)).toBe(true);
     expect(isSameAddress(` ${ADMIN} `, ADMIN.toLowerCase())).toBe(true);
@@ -539,10 +533,9 @@ describe('INV-12: the rule functions are total, pure and do not mutate', () => {
 });
 
 // =============================================================================
-// INV-13
 // =============================================================================
 
-describe('INV-13: the rules take no network, ecosystem or address-format input', () => {
+describe('the rules take no network, ecosystem or address-format input', () => {
   const HEX_ADMIN = '0xAbCdEf0123456789aBcDeF0123456789AbCdEf01';
   const HEX_OTHER = '0x1111111111111111111111111111111111111111';
 

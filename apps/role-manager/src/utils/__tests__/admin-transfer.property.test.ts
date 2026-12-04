@@ -1,9 +1,8 @@
 /**
- * SF-3 (sac-admin-transfer): property tests for utils/admin-transfer.ts (fast-check).
- * INV-6 (mode from two flags only), INV-7 (the action rule's guarantees), INV-10 (the guard
- * passes exactly when its four conditions hold), INV-11 (confirmed exactly on a matching
- * admin), INV-12 (total, symmetric, deterministic).
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
+ * Property tests for utils/admin-transfer.ts (fast-check).
+ * Covers: mode from two flags only, the action rule's guarantees, the guard
+ * passes exactly when its four conditions hold, confirmed exactly on a matching
+ * admin, total, symmetric, deterministic.
  */
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -125,10 +124,9 @@ function blank(value: unknown): boolean {
 }
 
 // =============================================================================
-// INV-6
 // =============================================================================
 
-describe('INV-6: getAdminTransferMode (properties)', () => {
+describe('getAdminTransferMode (properties)', () => {
   it('one-step implies no truthy hasTwoStepAdmin, so pending state is never derivable with it', () => {
     fc.assert(
       fc.property(capabilitiesArb, (c) => {
@@ -177,10 +175,9 @@ describe('INV-6: getAdminTransferMode (properties)', () => {
 });
 
 // =============================================================================
-// INV-7
 // =============================================================================
 
-describe('INV-7: getAdminTransferAction (properties)', () => {
+describe('getAdminTransferAction (properties)', () => {
   it('returns exactly one well-formed action for every input', () => {
     fc.assert(
       fc.property(actionInputArb, (input) => {
@@ -295,10 +292,9 @@ describe('INV-7: getAdminTransferAction (properties)', () => {
 });
 
 // =============================================================================
-// INV-10
 // =============================================================================
 
-describe('INV-10: validateOneStepSubmission (properties)', () => {
+describe('validateOneStepSubmission (properties)', () => {
   const guardArb = fc.record({
     action: actionArb,
     currentAdmin: stringAddressArb,
@@ -357,10 +353,9 @@ describe('INV-10: validateOneStepSubmission (properties)', () => {
 });
 
 // =============================================================================
-// INV-11
 // =============================================================================
 
-describe('INV-11: evaluateAdminReadBack (properties)', () => {
+describe('evaluateAdminReadBack (properties)', () => {
   const readBackArb = fc.record({
     submittedAdmin: stringAddressArb,
     previousAdmin: stringAddressArb,
@@ -419,10 +414,9 @@ describe('INV-11: evaluateAdminReadBack (properties)', () => {
 });
 
 // =============================================================================
-// INV-12
 // =============================================================================
 
-describe('INV-12: isSameAddress and determinism (properties)', () => {
+describe('isSameAddress and determinism (properties)', () => {
   const anything = fc.oneof(fc.string(), json, fc.constant(undefined), addressArb);
 
   it('isSameAddress never throws, is symmetric, and equals the stated rule', () => {

@@ -1,10 +1,9 @@
 /**
- * Fixtures for the SF-3 (sac-admin-transfer) tests.
+ * Fixtures for the one-step admin transfer tests.
  *
- * Builds on the SF-2 fixtures: the hooks, dialog and pages run for real over react-query, and
- * only the adapter's service, the selected contract, the wallet and the address field's
- * renderer are replaced. Each test file still declares its own `vi.mock` calls.
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
+ * Builds on the admin-views fixtures: the hooks, dialog and pages run for real over
+ * react-query, and only the adapter's service, the selected contract, the wallet and the address
+ * field's renderer are replaced. Each test file still declares its own `vi.mock` calls.
  */
 /* eslint-disable react-refresh/only-export-components -- test fixtures, never hot-reloaded */
 import { vi, type Mock } from 'vitest';
@@ -74,7 +73,7 @@ export interface TransferService extends MockService {
 
 export const NO_EXPIRATION: ExpirationMetadata = { mode: 'none' };
 
-/** The SF-2 mock service, plus an optional `getExpirationMetadata`. */
+/** The admin-views mock service, plus an optional `getExpirationMetadata`. */
 export function createTransferService(setup: TransferServiceSetup = {}): TransferService {
   const mock = createMockService({ adminInfo: ACCOUNT_ADMIN_INFO, ...setup });
   const { expiration } = setup;

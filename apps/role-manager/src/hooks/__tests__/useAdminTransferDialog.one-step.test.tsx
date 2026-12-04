@@ -1,12 +1,10 @@
 /**
- * SF-3 (sac-admin-transfer): the one-step path of useAdminTransferDialog.
- * INV-17, 18, 19, 20, 21, 24, 25, 26, 27, 28.
+ * The one-step path of useAdminTransferDialog.
  *
  * The hook is composed the way the Roles page composes it: the real transfer mutation over a
  * mocked access-control service, a real QueryClient, and the real admin query mounted beside
  * the hook and feeding `currentAdmin`. Only the selected contract, the wallet, analytics and
  * the logger are replaced. Time is faked throughout.
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
  */
 import type { QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
@@ -293,17 +291,17 @@ afterEach(() => {
 });
 
 // =============================================================================
-// INV-17: nothing is sent without an acknowledgment of the exact address
+// Nothing is sent without an acknowledgment of the exact address
 // =============================================================================
 
-describe('INV-17: nothing is sent without an acknowledgment of the exact address', () => {
+describe('nothing is sent without an acknowledgment of the exact address', () => {
   it.each([
     ['no acknowledgment', ''],
     ['an acknowledgment for another address', BYSTANDER],
     ['an acknowledgment that differs in case', NEW_ADMIN.toLowerCase()],
     ['an acknowledgment with a trailing space', `${NEW_ADMIN} `],
     ['an acknowledgment with a leading space', ` ${NEW_ADMIN}`],
-  ])('INV-17: a direct submit with %s sends nothing and stays on the form', async (_, value) => {
+  ])('a direct submit with %s sends nothing and stays on the form', async (_, value) => {
     const t = await setup();
     await submit(t, {
       newAdminAddress: NEW_ADMIN,
@@ -329,7 +327,7 @@ describe('INV-17: nothing is sent without an acknowledgment of the exact address
     ],
     ['the current admin, acknowledged', ack(ADMIN_WALLET)],
     ['the current admin in another case, acknowledged', ack(ADMIN_WALLET.toLowerCase())],
-  ])('INV-17: a direct submit of %s sends nothing and sets no error step', async (_, data) => {
+  ])('a direct submit of %s sends nothing and sets no error step', async (_, data) => {
     const t = await setup();
     await submit(t, data);
 
@@ -339,7 +337,7 @@ describe('INV-17: nothing is sent without an acknowledgment of the exact address
     expect(h.track).not.toHaveBeenCalled();
   });
 
-  it('INV-17: an accepted submit sends exactly the acknowledged string', async () => {
+  it('an accepted submit sends exactly the acknowledged string', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
 
@@ -349,7 +347,7 @@ describe('INV-17: nothing is sent without an acknowledgment of the exact address
     expect(t.dialog().submittedAdmin).toBe(NEW_ADMIN);
   });
 
-  it('INV-17 (property): the service is called exactly when the four conditions hold, with the acknowledged address', async () => {
+  it('property: the service is called exactly when the four conditions hold, with the acknowledged address', async () => {
     const address = fc.constantFrom(
       NEW_ADMIN,
       BYSTANDER,
@@ -403,10 +401,10 @@ describe('INV-17: nothing is sent without an acknowledgment of the exact address
 });
 
 // =============================================================================
-// INV-18: nothing is sent while the action is not enabled
+// Nothing is sent while the action is not enabled
 // =============================================================================
 
-describe('INV-18: nothing is sent while the action is not enabled', () => {
+describe('nothing is sent while the action is not enabled', () => {
   const reasons: AdminTransferBlockReason[] = [
     'checking',
     'unsupported',
@@ -425,7 +423,7 @@ describe('INV-18: nothing is sent while the action is not enabled', () => {
   ];
 
   it.each(notEnabled)(
-    'INV-18: enabled, then %s: neither the latest submit nor the one captured before sends',
+    'enabled, then %s: neither the latest submit nor the one captured before sends',
     async (_, next) => {
       const t = await setup();
       const captured = t.dialog().submit;
@@ -444,14 +442,14 @@ describe('INV-18: nothing is sent while the action is not enabled', () => {
     }
   );
 
-  it.each(notEnabled)('INV-18: opened with action %s: submit sends nothing', async (_, action) => {
+  it.each(notEnabled)('opened with action %s: submit sends nothing', async (_, action) => {
     const t = await setup({ action });
     await submit(t, ack(NEW_ADMIN));
     expect(t.mock.transferAdminRole).not.toHaveBeenCalled();
     expect(t.dialog().step).toBe('form');
   });
 
-  it('INV-18: the action turns enabled again: the submit captured while disabled now sends', async () => {
+  it('the action turns enabled again: the submit captured while disabled now sends', async () => {
     const t = await setup({ action: { kind: 'hidden' } });
     const captured = t.dialog().submit;
     t.setAction(ENABLED);
@@ -463,7 +461,7 @@ describe('INV-18: nothing is sent while the action is not enabled', () => {
     expect(t.mock.transferAdminRole).toHaveBeenCalledTimes(1);
   });
 
-  it('INV-18: the admin changes to the address in the form before the click: nothing is sent', async () => {
+  it('the admin changes to the address in the form before the click: nothing is sent', async () => {
     const t = await setup();
     const captured = t.dialog().submit;
     await t.showAdmin(NEW_ADMIN);
@@ -477,11 +475,11 @@ describe('INV-18: nothing is sent while the action is not enabled', () => {
 });
 
 // =============================================================================
-// INV-19: a one-step submission is one call of one shape
+// A one-step submission is one call of one shape
 // =============================================================================
 
-describe('INV-19: a one-step submission is one call of one shape', () => {
-  it('INV-19: the service gets the contract, the address, no expiration and wallet execution', async () => {
+describe('a one-step submission is one call of one shape', () => {
+  it('the service gets the contract, the address, no expiration and wallet execution', async () => {
     const t = await setup();
     await submit(t, {
       newAdminAddress: NEW_ADMIN,
@@ -498,7 +496,7 @@ describe('INV-19: a one-step submission is one call of one shape', () => {
     expect(executionConfig).toEqual({ method: 'eoa', allowAny: true });
   });
 
-  it('INV-19: two submits in the same tick open one wallet prompt', async () => {
+  it('two submits in the same tick open one wallet prompt', async () => {
     const t = await setup();
     await act(async () => {
       void t.dialog().submit(ack(NEW_ADMIN));
@@ -510,7 +508,7 @@ describe('INV-19: a one-step submission is one call of one shape', () => {
     expect(t.dialog().submittedAdmin).toBe(NEW_ADMIN);
   });
 
-  it('INV-19: a submit while the wallet is open or the read-back is waiting sends nothing', async () => {
+  it('a submit while the wallet is open or the read-back is waiting sends nothing', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     expect(t.dialog().step).toBe('pending');
@@ -524,7 +522,7 @@ describe('INV-19: a one-step submission is one call of one shape', () => {
     expect(t.dialog().submittedAdmin).toBe(NEW_ADMIN);
   });
 
-  it('INV-19: a submit on the success, failed, cancelled and unconfirmed screens sends nothing', async () => {
+  it('a submit on the success, failed, cancelled and unconfirmed screens sends nothing', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await refuse(t, USER_REJECTION_MESSAGE);
@@ -558,58 +556,52 @@ describe('INV-19: a one-step submission is one call of one shape', () => {
 });
 
 // =============================================================================
-// INV-20: nothing re-submits without the form
+// Nothing re-submits without the form
 // =============================================================================
 
-describe('INV-20: nothing re-submits without the form', () => {
+describe('nothing re-submits without the form', () => {
   it.each([
     ['retry()', (d: UseAdminTransferDialogReturn) => d.retry()],
     ['backToForm()', (d: UseAdminTransferDialogReturn) => d.backToForm()],
-  ])(
-    'INV-20: %s after a rejected signature returns to the form and sends nothing',
-    async (_, back) => {
-      const t = await setup();
-      await submit(t, ack(NEW_ADMIN));
-      await refuse(t, USER_REJECTION_MESSAGE);
-      expect(t.dialog().step).toBe('cancelled');
+  ])('%s after a rejected signature returns to the form and sends nothing', async (_, back) => {
+    const t = await setup();
+    await submit(t, ack(NEW_ADMIN));
+    await refuse(t, USER_REJECTION_MESSAGE);
+    expect(t.dialog().step).toBe('cancelled');
 
-      await act(async () => {
-        await back(t.dialog());
-      });
-      await settle(WINDOW * 2);
+    await act(async () => {
+      await back(t.dialog());
+    });
+    await settle(WINDOW * 2);
 
-      expect(t.dialog().step).toBe('form');
-      expect(t.dialog().errorKind).toBeNull();
-      expect(t.dialog().errorMessage).toBeNull();
-      expect(t.mock.transferAdminRole).toHaveBeenCalledTimes(1);
-    }
-  );
+    expect(t.dialog().step).toBe('form');
+    expect(t.dialog().errorKind).toBeNull();
+    expect(t.dialog().errorMessage).toBeNull();
+    expect(t.mock.transferAdminRole).toHaveBeenCalledTimes(1);
+  });
 
   it.each([
     ['retry()', (d: UseAdminTransferDialogReturn) => d.retry()],
     ['backToForm()', (d: UseAdminTransferDialogReturn) => d.backToForm()],
-  ])(
-    'INV-20: %s after a failed transaction returns to the form and sends nothing',
-    async (_, back) => {
-      const t = await setup();
-      await submit(t, ack(NEW_ADMIN));
-      await refuse(t, 'simulation failed');
-      expect(t.dialog().step).toBe('error');
-      expect(t.dialog().errorMessage).toBe('simulation failed');
+  ])('%s after a failed transaction returns to the form and sends nothing', async (_, back) => {
+    const t = await setup();
+    await submit(t, ack(NEW_ADMIN));
+    await refuse(t, 'simulation failed');
+    expect(t.dialog().step).toBe('error');
+    expect(t.dialog().errorMessage).toBe('simulation failed');
 
-      await act(async () => {
-        await back(t.dialog());
-      });
-      await settle(WINDOW * 2);
+    await act(async () => {
+      await back(t.dialog());
+    });
+    await settle(WINDOW * 2);
 
-      expect(t.dialog().step).toBe('form');
-      expect(t.dialog().errorKind).toBeNull();
-      expect(t.dialog().errorMessage).toBeNull();
-      expect(t.mock.transferAdminRole).toHaveBeenCalledTimes(1);
-    }
-  );
+    expect(t.dialog().step).toBe('form');
+    expect(t.dialog().errorKind).toBeNull();
+    expect(t.dialog().errorMessage).toBeNull();
+    expect(t.mock.transferAdminRole).toHaveBeenCalledTimes(1);
+  });
 
-  it('INV-20: the next transaction after Back needs a new submit from the form', async () => {
+  it('the next transaction after Back needs a new submit from the form', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await refuse(t, USER_REJECTION_MESSAGE);
@@ -630,7 +622,7 @@ describe('INV-20: nothing re-submits without the form', () => {
     expect(t.mock.transferAdminRole.mock.calls[1][1]).toBe(BYSTANDER);
   });
 
-  it('INV-20: the unconfirmed screen has no way back to the form except reset', async () => {
+  it('the unconfirmed screen has no way back to the form except reset', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -652,7 +644,7 @@ describe('INV-20: nothing re-submits without the form', () => {
     expect(t.mock.transferAdminRole).toHaveBeenCalledTimes(1);
   });
 
-  it('INV-20: retry, backToForm and reset send nothing from any step', async () => {
+  it('retry, backToForm and reset send nothing from any step', async () => {
     const t = await setup();
     const poke = async () => {
       await act(async () => {
@@ -681,11 +673,11 @@ describe('INV-20: nothing re-submits without the form', () => {
 });
 
 // =============================================================================
-// INV-21: the one-step step machine has only these transitions
+// The one-step step machine has only these transitions
 // =============================================================================
 
-describe('INV-21: the one-step step machine', () => {
-  it('INV-21: the happy path is form → pending → confirming → success', async () => {
+describe('the one-step step machine', () => {
+  it('the happy path is form → pending → confirming → success', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -693,7 +685,7 @@ describe('INV-21: the one-step step machine', () => {
     expect(steps(t)).toEqual(['form', 'pending', 'confirming', 'success']);
   });
 
-  it('INV-21: no form → error: a self-transfer or a refused guard never shows the error step', async () => {
+  it('no form → error: a self-transfer or a refused guard never shows the error step', async () => {
     const t = await setup();
     await submit(t, ack(ADMIN_WALLET));
     await submit(t, { newAdminAddress: NEW_ADMIN, expirationBlock: '', acknowledgedAddress: '' });
@@ -703,7 +695,7 @@ describe('INV-21: the one-step step machine', () => {
     expect(t.history.every((s) => s.errorKind === null)).toBe(true);
   });
 
-  it('INV-21: nothing leaves success except reset', async () => {
+  it('nothing leaves success except reset', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -729,7 +721,7 @@ describe('INV-21: the one-step step machine', () => {
     expect(t.dialog().step).toBe('form');
   });
 
-  it('INV-21: errorKind is set exactly on the error step, in every render of every path', async () => {
+  it('errorKind is set exactly on the error step, in every render of every path', async () => {
     const t = await setup();
     // cancelled, back, failed, back, unconfirmed, reset, success
     await submit(t, ack(NEW_ADMIN));
@@ -754,7 +746,7 @@ describe('INV-21: the one-step step machine', () => {
     }
   });
 
-  it('INV-21: submittedAdmin lasts from the accepted submit until reset; transactionId only after the mutation resolved', async () => {
+  it('submittedAdmin lasts from the accepted submit until reset; transactionId only after the mutation resolved', async () => {
     const t = await setup();
     expect(t.dialog().submittedAdmin).toBeNull();
     expect(t.dialog().transactionId).toBeNull();
@@ -792,7 +784,7 @@ describe('INV-21: the one-step step machine', () => {
     }
   });
 
-  it('INV-21: a result without a string id leaves transactionId null and still confirms by the admin', async () => {
+  it('a result without a string id leaves transactionId null and still confirms by the admin', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     t.chain.admins.set(CONTRACT_ADDRESS, NEW_ADMIN);
@@ -804,11 +796,11 @@ describe('INV-21: the one-step step machine', () => {
 });
 
 // =============================================================================
-// INV-24: one timer, no polling of its own, nothing left behind
+// One timer, no polling of its own, nothing left behind
 // =============================================================================
 
-describe('INV-24: one timer, nothing left behind', () => {
-  it('INV-24: one deadline timer while confirming, none before the mutation resolves, none after success', async () => {
+describe('one timer, nothing left behind', () => {
+  it('one deadline timer while confirming, none before the mutation resolves, none after success', async () => {
     const t = await setup();
     expect(t.liveDeadlineTimers()).toBe(0);
     await submit(t, ack(NEW_ADMIN));
@@ -828,7 +820,7 @@ describe('INV-24: one timer, nothing left behind', () => {
     expect(t.onSuccess).toHaveBeenCalledTimes(1);
   });
 
-  it('INV-24: none after unconfirmed, and one extra admin refetch in total', async () => {
+  it('none after unconfirmed, and one extra admin refetch in total', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -841,7 +833,7 @@ describe('INV-24: one timer, nothing left behind', () => {
     expect(t.warnings()).toHaveLength(1);
   });
 
-  it('INV-24: an early third-address verdict clears the timer; the deadline then does nothing', async () => {
+  it('an early third-address verdict clears the timer; the deadline then does nothing', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -854,7 +846,7 @@ describe('INV-24: one timer, nothing left behind', () => {
     expect(t.warnings()).toHaveLength(1);
   });
 
-  it('INV-24: reset while confirming clears the timer; the old deadline never reaches the next visit', async () => {
+  it('reset while confirming clears the timer; the old deadline never reaches the next visit', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -872,7 +864,7 @@ describe('INV-24: one timer, nothing left behind', () => {
     expect(t.onSuccess).not.toHaveBeenCalled();
   });
 
-  it('INV-24: unmount while confirming clears the timer; nothing fires afterwards', async () => {
+  it('unmount while confirming clears the timer; nothing fires afterwards', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -895,7 +887,7 @@ describe('INV-24: one timer, nothing left behind', () => {
     expect(t.onSuccess).not.toHaveBeenCalled();
   });
 
-  it('INV-24: a mutation that resolves after reset changes nothing', async () => {
+  it('a mutation that resolves after reset changes nothing', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     act(() => t.dialog().reset());
@@ -915,7 +907,7 @@ describe('INV-24: one timer, nothing left behind', () => {
     expect(t.ownRefetches()).toEqual([]);
   });
 
-  it('INV-24: a mutation that rejects after reset changes nothing', async () => {
+  it('a mutation that rejects after reset changes nothing', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     act(() => t.dialog().reset());
@@ -931,7 +923,7 @@ describe('INV-24: one timer, nothing left behind', () => {
     expect(t.ownRefetches()).toEqual([]);
   });
 
-  it('INV-24: a result of an earlier submission does not touch the next one', async () => {
+  it('a result of an earlier submission does not touch the next one', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     act(() => t.dialog().reset());
@@ -946,7 +938,7 @@ describe('INV-24: one timer, nothing left behind', () => {
     expect(t.dialog().errorMessage).toBeNull();
   });
 
-  it('INV-24: a mutation that resolves or rejects after unmount does nothing and raises no warning', async () => {
+  it('a mutation that resolves or rejects after unmount does nothing and raises no warning', async () => {
     const resolved = await setup();
     await submit(resolved, ack(NEW_ADMIN));
     resolved.unmount();
@@ -970,7 +962,7 @@ describe('INV-24: one timer, nothing left behind', () => {
     expect(rejected.warnings()).toEqual([]);
   });
 
-  it('INV-24: the hook starts no interval', async () => {
+  it('the hook starts no interval', async () => {
     const setIntervalSpy = vi.spyOn(globalThis, 'setInterval');
     const t = await setup({ observeAdmin: false });
     const baseline = setIntervalSpy.mock.calls.length;
@@ -983,10 +975,10 @@ describe('INV-24: one timer, nothing left behind', () => {
 });
 
 // =============================================================================
-// INV-25: the read-back belongs to the contract the transaction was sent to
+// The read-back belongs to the contract the transaction was sent to
 // =============================================================================
 
-describe('INV-25: the read-back belongs to its contract', () => {
+describe('the read-back belongs to its contract', () => {
   function otherContract(t: Harness, address: string, id: string): UseSelectedContractReturn {
     const current = h.selected as UseSelectedContractReturn;
     t.chain.admins.set(address, NEW_ADMIN);
@@ -998,7 +990,7 @@ describe('INV-25: the read-back belongs to its contract', () => {
     };
   }
 
-  it('INV-25: another contract whose admin equals the submitted address never gives success', async () => {
+  it('another contract whose admin equals the submitted address never gives success', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -1022,7 +1014,7 @@ describe('INV-25: the read-back belongs to its contract', () => {
     ).toEqual([]);
   });
 
-  it('INV-25: the same address on another network counts as another contract', async () => {
+  it('the same address on another network counts as another contract', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -1043,7 +1035,7 @@ describe('INV-25: the read-back belongs to its contract', () => {
     expect(t.onSuccess).not.toHaveBeenCalled();
   });
 
-  it('INV-25: switching contracts while the wallet is open discards the late result', async () => {
+  it('switching contracts while the wallet is open discards the late result', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     t.selectContract(otherContract(t, CONTRACT_Y, 'contract-y'));
@@ -1056,14 +1048,14 @@ describe('INV-25: the read-back belongs to its contract', () => {
     expect(t.onSuccess).not.toHaveBeenCalled();
   });
 
-  it('INV-25: with no submission, selecting another contract neither resets nor closes', async () => {
+  it('with no submission, selecting another contract neither resets nor closes', async () => {
     const t = await setup();
     t.selectContract(otherContract(t, CONTRACT_Y, 'contract-y'));
     await settle();
     expect(t.onClose).not.toHaveBeenCalled();
   });
 
-  it('INV-25: the deadline refetch targets the submission’s contract', async () => {
+  it('the deadline refetch targets the submission’s contract', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -1073,11 +1065,11 @@ describe('INV-25: the read-back belongs to its contract', () => {
 });
 
 // =============================================================================
-// INV-26: "Admin Transferred" means the contract's admin is the submitted address
+// "Admin Transferred" means the contract's admin is the submitted address
 // =============================================================================
 
-describe('INV-26: success is the read-back', () => {
-  it('INV-26: a resolved mutation with the old admin is confirming, never success; the new admin then gives success once', async () => {
+describe('success is the read-back', () => {
+  it('a resolved mutation with the old admin is confirming, never success; the new admin then gives success once', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -1099,7 +1091,7 @@ describe('INV-26: success is the read-back', () => {
     expect(t.dialog().step).toBe('success');
   });
 
-  it('INV-26: the admin read that confirms is the one the page shows (case and spacing ignored)', async () => {
+  it('the admin read that confirms is the one the page shows (case and spacing ignored)', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -1107,7 +1099,7 @@ describe('INV-26: success is the read-back', () => {
     expect(t.dialog().step).toBe('success');
   });
 
-  it('INV-26: an onSuccess that throws leaves the success screen', async () => {
+  it('an onSuccess that throws leaves the success screen', async () => {
     const t = await setup({
       onSuccess: () => {
         throw new Error('refresh failed');
@@ -1123,11 +1115,11 @@ describe('INV-26: success is the read-back', () => {
 });
 
 // =============================================================================
-// INV-27: the wait for the read-back is bounded and starts by looking
+// The wait for the read-back is bounded and starts by looking
 // =============================================================================
 
-describe('INV-27: the wait is bounded and starts by looking', () => {
-  it('INV-27 (a): the admin is already new when the mutation resolves: success with no wait', async () => {
+describe('the wait is bounded and starts by looking', () => {
+  it('a: the admin is already new when the mutation resolves: success with no wait', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     t.chain.admins.set(CONTRACT_ADDRESS, NEW_ADMIN);
@@ -1139,7 +1131,7 @@ describe('INV-27: the wait is bounded and starts by looking', () => {
     expect(t.ownRefetches()).toEqual([]);
   });
 
-  it('INV-27 (b): the admin changes at 12 s: success at 12 s', async () => {
+  it('b: the admin changes at 12 s: success at 12 s', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -1151,7 +1143,7 @@ describe('INV-27: the wait is bounded and starts by looking', () => {
     expect(t.dialog().step).toBe('success');
   });
 
-  it('INV-27 (b): the page’s own polling brings the new admin: success without a reload', async () => {
+  it('b: the page’s own polling brings the new admin: success without a reload', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -1164,7 +1156,7 @@ describe('INV-27: the wait is bounded and starts by looking', () => {
     expect(t.ownRefetches()).toEqual([]);
   });
 
-  it('INV-27 (c): the admin never changes: unconfirmed at the deadline after one refetch, one warning', async () => {
+  it('c: the admin never changes: unconfirmed at the deadline after one refetch, one warning', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t, 'tx-42');
@@ -1184,7 +1176,7 @@ describe('INV-27: the wait is bounded and starts by looking', () => {
     expect(String(warnings[0][1])).toContain('tx-42');
   });
 
-  it('INV-27 (c): the wait ends only when the deadline refetch settles', async () => {
+  it('c: the wait ends only when the deadline refetch settles', async () => {
     const t = await setup({ observeAdmin: false });
     const slowRead = deferred<AdminInfo>();
     await t.queryClient.prefetchQuery({
@@ -1203,7 +1195,7 @@ describe('INV-27: the wait is bounded and starts by looking', () => {
     expect(t.dialog().errorKind).toBe('unconfirmed');
   });
 
-  it('INV-27 (d): the admin read fails throughout: unconfirmed at the deadline, not earlier, never success', async () => {
+  it('d: the admin read fails throughout: unconfirmed at the deadline, not earlier, never success', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     t.chain.failReads = true;
@@ -1219,7 +1211,7 @@ describe('INV-27: the wait is bounded and starts by looking', () => {
     expect(t.warnings()).toHaveLength(1);
   });
 
-  it('INV-27 (e): the deadline refetch returns the new admin: success', async () => {
+  it('e: the deadline refetch returns the new admin: success', async () => {
     // No admin query is mounted, so the only read after the mutation's own is the deadline's
     const t = await setup({ observeAdmin: false });
     await t.queryClient.prefetchQuery({
@@ -1238,7 +1230,7 @@ describe('INV-27: the wait is bounded and starts by looking', () => {
     expect(t.warnings()).toEqual([]);
   });
 
-  it('INV-27 (f): a third address at 7 s: unconfirmed at 7 s, one warning', async () => {
+  it('f: a third address at 7 s: unconfirmed at 7 s, one warning', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -1258,7 +1250,7 @@ describe('INV-27: the wait is bounded and starts by looking', () => {
     expect(t.warnings()).toHaveLength(1);
   });
 
-  it('INV-27: an admin read that turns blank during the wait is not a verdict', async () => {
+  it('an admin read that turns blank during the wait is not a verdict', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     await sign(t);
@@ -1273,11 +1265,11 @@ describe('INV-27: the wait is bounded and starts by looking', () => {
 });
 
 // =============================================================================
-// INV-28: a rejected signature or a failed transaction leaves the truth on the page
+// A rejected signature or a failed transaction leaves the truth on the page
 // =============================================================================
 
-describe('INV-28: rejection and failure', () => {
-  it('INV-28: the adapter’s rejection text gives cancelled, with no refetch, no success and no analytics', async () => {
+describe('rejection and failure', () => {
+  it('the adapter’s rejection text gives cancelled, with no refetch, no success and no analytics', async () => {
     const t = await setup();
     const readsBefore = t.mock.getAdminInfo.mock.calls.length;
     await submit(t, ack(NEW_ADMIN));
@@ -1294,7 +1286,7 @@ describe('INV-28: rejection and failure', () => {
     expect(t.liveDeadlineTimers()).toBe(0);
   });
 
-  it('INV-28: any other error gives error/failed with the message and one admin refetch', async () => {
+  it('any other error gives error/failed with the message and one admin refetch', async () => {
     const t = await setup();
     const readsBefore = t.mock.getAdminInfo.mock.calls.length;
     await submit(t, ack(NEW_ADMIN));
@@ -1312,7 +1304,7 @@ describe('INV-28: rejection and failure', () => {
     expect(t.liveDeadlineTimers()).toBe(0);
   });
 
-  it('INV-28: a non-Error rejection is still a failure with its text', async () => {
+  it('a non-Error rejection is still a failure with its text', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     t.prompts[0].reject('plain failure');
@@ -1321,7 +1313,7 @@ describe('INV-28: rejection and failure', () => {
     expect(t.dialog().errorMessage).toBe('plain failure');
   });
 
-  it('INV-28: a failure is not reinterpreted as success when the refetch shows the submitted address', async () => {
+  it('a failure is not reinterpreted as success when the refetch shows the submitted address', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     t.chain.admins.set(CONTRACT_ADDRESS, NEW_ADMIN);
@@ -1335,7 +1327,7 @@ describe('INV-28: rejection and failure', () => {
     expect(t.onSuccess).not.toHaveBeenCalled();
   });
 
-  it('INV-28: a failing refetch after a failed transfer does not escape the hook', async () => {
+  it('a failing refetch after a failed transfer does not escape the hook', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     t.chain.failReads = true;
@@ -1345,7 +1337,7 @@ describe('INV-28: rejection and failure', () => {
     expect(t.dialog().errorMessage).toBe('boom');
   });
 
-  it('INV-28: analytics fires once, when the mutation resolves', async () => {
+  it('analytics fires once, when the mutation resolves', async () => {
     const t = await setup();
     await submit(t, ack(NEW_ADMIN));
     expect(h.track).not.toHaveBeenCalled();

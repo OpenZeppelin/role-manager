@@ -28,7 +28,7 @@ export { WalletDisconnectedAlert } from './WalletDisconnectedAlert';
 export { RoleListSkeleton } from './RoleListSkeleton';
 export { NoRolesEmptyState } from './NoRolesEmptyState';
 
-// No-admin empty state (single-admin views, SF-2)
+// No-admin empty state (single-admin views)
 export { NoAdminState } from './NoAdminState';
 
 // Two-Step Transfer Action Buttons (Feature: 015-ownership-transfer)
@@ -99,6 +99,6 @@ export type { TypeToConfirmDialogProps } from './TypeToConfirmDialog';
 // Filter Dropdown Component Types
 export type { RoleFilterItemProps } from './RoleFilterItem';
 
-// Immediate (one-step) transfer warning and acknowledgment (SF-3)
+// Immediate (one-step) transfer warning and acknowledgment
 export { ImmediateTransferAcknowledgment } from './ImmediateTransferAcknowledgment';
 export type { ImmediateTransferAcknowledgmentProps } from './ImmediateTransferAcknowledgment';

@@ -1,8 +1,7 @@
 /**
- * SF-3 (sac-admin-transfer): TransferRoleButton's disabled reason.
- * INV-3 (the reason is visible text), INV-15 (text only), INV-16 (without a reason the markup
- * is the single button it was before SF-3), INV-31 (aria-describedby, exposed disabled state).
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
+ * TransferRoleButton's disabled reason.
+ * Covers: the reason is visible text, text only, without a reason the markup is the single
+ * button it was before one-step transfer, aria-describedby, exposed disabled state.
  */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,7 +10,7 @@ import { TransferRoleButton } from '../TransferRoleButton';
 
 const REASON = 'Only the current admin can transfer.';
 
-describe('INV-3, INV-31: a disabled button says why, without hover or focus', () => {
+describe('a disabled button says why, without hover or focus', () => {
   it('the reason is visible text, linked to the button as its description', () => {
     const onClick = vi.fn();
     render(
@@ -80,7 +79,7 @@ describe('INV-3, INV-31: a disabled button says why, without hover or focus', ()
     expect(screen.getByRole('button')).not.toHaveAttribute('aria-describedby');
   });
 
-  it('INV-15: a markup-looking reason is text', () => {
+  it('a markup-looking reason is text', () => {
     const reason = '<img src=x onerror=alert(1)>';
     const { container } = render(
       <TransferRoleButton
@@ -95,7 +94,7 @@ describe('INV-3, INV-31: a disabled button says why, without hover or focus', ()
   });
 });
 
-describe('INV-16: without a reason the button is what it was before SF-3', () => {
+describe('without a reason the button is what it was before one-step transfer', () => {
   it.each([
     ['enabled', false, undefined],
     ['disabled, no reason', true, undefined],

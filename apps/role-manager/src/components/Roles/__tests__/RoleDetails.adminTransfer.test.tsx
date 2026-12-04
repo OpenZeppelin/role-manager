@@ -1,9 +1,8 @@
 /**
- * SF-3 (sac-admin-transfer): the admin role panel during and around a transfer.
- * INV-3 (the row gets the action only on the admin role), INV-4 (one-step mode never shows a
- * pending transfer; the overlay marks the outgoing admin only), INV-16 (two-step keeps the
- * ghost pending transfer).
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
+ * The admin role panel during and around a transfer.
+ * Covers: the row gets the action only on the admin role, one-step mode never shows a
+ * pending transfer; the overlay marks the outgoing admin only, two-step keeps the
+ * ghost pending transfer.
  */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -66,7 +65,7 @@ function memberRow(address: string): HTMLElement {
   return row;
 }
 
-describe('INV-4: one-step mode never shows a pending transfer', () => {
+describe('one-step mode never shows a pending transfer', () => {
   it('during the preview: no ghost pending transfer; the info overlay is on the outgoing admin row', () => {
     renderPanel({ adminTransfer: ONE_STEP_ENABLED, mutationPreview: TRANSFER_PREVIEW });
     expect(screen.queryByRole('status', GHOST)).toBeNull();
@@ -155,7 +154,7 @@ describe('INV-4: one-step mode never shows a pending transfer', () => {
   });
 });
 
-describe('INV-16: two-step mode keeps the ghost pending transfer', () => {
+describe('two-step mode keeps the ghost pending transfer', () => {
   it.each<[string, AdminTransferView | undefined]>([
     ['prop omitted', undefined],
     ['two-step / legacy', { mode: 'two-step', action: { kind: 'legacy' } }],
@@ -172,7 +171,7 @@ describe('INV-16: two-step mode keeps the ghost pending transfer', () => {
   });
 });
 
-describe('INV-3: the action reaches the admin role’s rows only', () => {
+describe('the action reaches the admin role’s rows only', () => {
   it('disabled with a reason on the admin role', () => {
     const message = ADMIN_TRANSFER_BLOCK_MESSAGES['no-wallet'];
     renderPanel({
@@ -188,7 +187,7 @@ describe('INV-3: the action reaches the admin role’s rows only', () => {
     expect(screen.queryByRole('button', { name: /assign/i })).toBeNull();
   });
 
-  it('conflict without a handler still shows the disabled button and its reason (A2)', () => {
+  it('conflict without a handler still shows the disabled button and its reason', () => {
     const message = ADMIN_TRANSFER_BLOCK_MESSAGES.unsupported;
     renderPanel({
       onTransferAdmin: undefined,

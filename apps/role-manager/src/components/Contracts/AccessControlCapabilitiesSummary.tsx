@@ -44,7 +44,7 @@ export function AccessControlCapabilitiesSummary({
   headerText = 'Access Control Features',
   showNotes = true,
 }: AccessControlCapabilitiesSummaryProps): React.ReactElement {
-  // Type badges first, then features (INV-2). Keys carry the row: a label may be in both.
+  // Type badges first, then features. Keys carry the row: a label may be in both.
   const { typeBadges, featureBadges } = resolveCapabilityBadges(capabilities);
   const allBadges = [
     ...typeBadges.map((badge) => ({ ...badge, key: `type:${badge.label}` })),

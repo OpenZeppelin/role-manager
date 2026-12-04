@@ -1,11 +1,9 @@
 /**
- * SF-2 (sac-admin-views): the three page hooks over a mocked access-control service.
+ * The three page hooks over a mocked access-control service.
  *
  * Roles, Authorized Accounts and Dashboard hooks run for real, under one QueryClient, so the
- * shared admin query, the counts and the lists are checked together (INV-6, INV-19). Only the
+ * shared admin query, the counts and the lists are checked together. Only the
  * adapter service, the selected contract, the wallet, local storage and analytics are mocked.
- * Render and prop/state invariants: INV-1, 2, 3, 5, 6, 7, 9, 13, 14, 16, 19.
- * (artifacts/001-sac-support/sf-2-sac-admin-views/03-invariants.md)
  */
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -199,11 +197,11 @@ afterEach(() => {
 });
 
 // =============================================================================
-// INV-1, INV-3, INV-6: issued asset (scenarios #1, #2)
+// Issued asset
 // =============================================================================
 
-describe('issued asset: one admin role, one account, counts of 1 (INV-1, INV-3, INV-6)', () => {
-  it('INV-1: Roles lists exactly one role, the admin, with the adapter admin as its only member, selected', async () => {
+describe('issued asset: one admin role, one account, counts of 1', () => {
+  it('Roles lists exactly one role, the admin, with the adapter admin as its only member, selected', async () => {
     const m = mountAll({ capabilities: ISSUED_ASSET_CAPABILITIES, adminInfo: ISSUED_ADMIN_INFO });
     await settled(m);
     const { roles } = m.result.current;
@@ -224,7 +222,7 @@ describe('issued asset: one admin role, one account, counts of 1 (INV-1, INV-3, 
     expect(roles.hasError).toBe(false);
   });
 
-  it('INV-3: Authorized Accounts has one active row with one badge, one filter entry and no role actions', async () => {
+  it('Authorized Accounts has one active row with one badge, one filter entry and no role actions', async () => {
     const m = mountAll({ capabilities: ISSUED_ASSET_CAPABILITIES, adminInfo: ISSUED_ADMIN_INFO });
     await settled(m);
     const { accounts } = m.result.current;
@@ -242,7 +240,7 @@ describe('issued asset: one admin role, one account, counts of 1 (INV-1, INV-3, 
     expect(accounts.accessModel).toBe('single-admin');
   });
 
-  it('INV-6: the dashboard counts 1 role and 1 account, shown as a number, equal to the pages', async () => {
+  it('the dashboard counts 1 role and 1 account, shown as a number, equal to the pages', async () => {
     const m = mountAll({ capabilities: ISSUED_ASSET_CAPABILITIES, adminInfo: ISSUED_ADMIN_INFO });
     await settled(m);
     const { roles, accounts, dashboard } = m.result.current;
@@ -255,7 +253,7 @@ describe('issued asset: one admin role, one account, counts of 1 (INV-1, INV-3, 
     expect(dashboard.uniqueAccountsCount).toBe(accounts.allAccounts.length);
   });
 
-  it('INV-7, INV-10: no ownership read; the admin is read once for all three hooks', async () => {
+  it('no ownership read; the admin is read once for all three hooks', async () => {
     const m = mountAll({ capabilities: ISSUED_ASSET_CAPABILITIES, adminInfo: ISSUED_ADMIN_INFO });
     await settled(m);
 
@@ -265,11 +263,11 @@ describe('issued asset: one admin role, one account, counts of 1 (INV-1, INV-3, 
 });
 
 // =============================================================================
-// INV-2: admin text from the adapter, with fallbacks (scenario #7)
+// Admin text from the adapter, with fallbacks
 // =============================================================================
 
-describe('INV-2: the admin name and description come from the adapter', () => {
-  it('scenario #7: another adapter’s name and description reach every surface unchanged', async () => {
+describe('the admin name and description come from the adapter', () => {
+  it('another adapter’s name and description reach every surface unchanged', async () => {
     const m = mountAll({ capabilities: VAULT_KEEPER_CAPABILITIES, adminInfo: ISSUED_ADMIN_INFO });
     await settled(m);
     const { roles, accounts } = m.result.current;
@@ -296,7 +294,7 @@ describe('INV-2: the admin name and description come from the adapter', () => {
     });
   });
 
-  it('INV-13: a two-step contract with no labels keeps today’s two constants exactly', async () => {
+  it('a two-step contract with no labels keeps today’s two constants exactly', async () => {
     const m = mountAll({
       capabilities: TWO_STEP_ADMIN_CAPABILITIES,
       roles: TWO_ENUMERATED_ROLES,
@@ -313,10 +311,10 @@ describe('INV-2: the admin name and description come from the adapter', () => {
 });
 
 // =============================================================================
-// INV-5, INV-27: no-admin shapes (scenarios #3, #8)
+// No-admin shapes
 // =============================================================================
 
-describe('no admin: one state, never a blank page (INV-5, scenario #3, #8)', () => {
+describe('no admin: one state, never a blank page', () => {
   it('named no-admin (access model none): no-admin state on both pages, counts 0, no admin or ownership read', async () => {
     const m = mountAll({ capabilities: NAMED_NO_ADMIN_CAPABILITIES });
     await settled(m);
@@ -337,7 +335,7 @@ describe('no admin: one state, never a blank page (INV-5, scenario #3, #8)', () 
     expect(m.mock.getOwnership).not.toHaveBeenCalled();
   });
 
-  it('scenario #8: hasSingleAdmin false and { admin: null } with no state is no-admin, not renounced', async () => {
+  it('hasSingleAdmin false and { admin: null } with no state is no-admin, not renounced', async () => {
     const m = mountAll({
       capabilities: caps({ hasSingleAdmin: false, labels: { contractType: 'Named' } }),
       adminInfo: NO_ADMIN_INFO,
@@ -366,27 +364,24 @@ describe('no admin: one state, never a blank page (INV-5, scenario #3, #8)', () 
   it.each([
     ['empty string', ''],
     ['whitespace', '   '],
-  ])(
-    'A1: an admin of %s counts as no admin on every view, never a blank page',
-    async (_, admin) => {
-      const m = mountAll({ capabilities: ISSUED_ASSET_CAPABILITIES, adminInfo: { admin } });
-      await settled(m);
-      const { roles, accounts, dashboard } = m.result.current;
+  ])('an admin of %s counts as no admin on every view, never a blank page', async (_, admin) => {
+    const m = mountAll({ capabilities: ISSUED_ASSET_CAPABILITIES, adminInfo: { admin } });
+    await settled(m);
+    const { roles, accounts, dashboard } = m.result.current;
 
-      expect(roles.roles).toEqual([]);
-      expect(roles.showNoAdminState).toBe(true);
-      expect(accounts.showNoAdminState).toBe(true);
-      expect(accounts.allAccounts).toEqual([]);
-      expect(dashboard.uniqueAccountsCount).toBe(0);
-    }
-  );
+    expect(roles.roles).toEqual([]);
+    expect(roles.showNoAdminState).toBe(true);
+    expect(accounts.showNoAdminState).toBe(true);
+    expect(accounts.allAccounts).toEqual([]);
+    expect(dashboard.uniqueAccountsCount).toBe(0);
+  });
 });
 
 // =============================================================================
-// INV-6, INV-12, INV-14: a single admin beside roles
+// A single admin beside roles
 // =============================================================================
 
-describe('INV-14: a single admin beside AccessControl is added, never substituted', () => {
+describe('a single admin beside AccessControl is added, never substituted', () => {
   const both = caps({ hasAccessControl: true, hasEnumerableRoles: true, hasSingleAdmin: true });
 
   it('admin present: one more role, standard filters and actions kept, counts include the admin once', async () => {
@@ -411,7 +406,7 @@ describe('INV-14: a single admin beside AccessControl is added, never substitute
     expect(roles.showNoAdminState || accounts.showNoAdminState).toBe(false);
   });
 
-  it('admin null: no admin role (A3), never the no-admin state, no error', async () => {
+  it('admin null: no admin role, never the no-admin state, no error', async () => {
     const m = mountAll({
       capabilities: both,
       roles: TWO_ENUMERATED_ROLES,
@@ -427,7 +422,7 @@ describe('INV-14: a single admin beside AccessControl is added, never substitute
     expect(roles.hasError || accounts.hasError || dashboard.hasError).toBe(false);
   });
 
-  it('INV-6, INV-12: an admin that is also a role member, in another case, is one account', async () => {
+  it('an admin that is also a role member, in another case, is one account', async () => {
     const lowerMinterAdmin = { admin: MINTER.toLowerCase(), state: 'active' as const };
     const m = mountAll({
       capabilities: both,
@@ -446,10 +441,10 @@ describe('INV-14: a single admin beside AccessControl is added, never substitute
 });
 
 // =============================================================================
-// INV-7: nothing pending for a one-step admin (A2)
+// Nothing pending for a one-step admin
 // =============================================================================
 
-describe('INV-7: a single admin never shows a pending transfer (A2)', () => {
+describe('a single admin never shows a pending transfer', () => {
   it('an adapter-sent pending state and pendingTransfer are dropped; no owner role, no ownership read', async () => {
     const m = mountAll({
       capabilities: ISSUED_ASSET_CAPABILITIES,
@@ -469,7 +464,7 @@ describe('INV-7: a single admin never shows a pending transfer (A2)', () => {
     expect(m.mock.getOwnership).not.toHaveBeenCalled();
   });
 
-  it('INV-13: a two-step contract still shows its pending admin transfer', async () => {
+  it('a two-step contract still shows its pending admin transfer', async () => {
     const pendingTransfer = { pendingAdmin: OTHER_ADMIN, expirationBlock: 999_999 };
     const m = mountAll({
       capabilities: TWO_STEP_ADMIN_CAPABILITIES,
@@ -483,10 +478,10 @@ describe('INV-7: a single admin never shows a pending transfer (A2)', () => {
 });
 
 // =============================================================================
-// INV-9, INV-13: the new fields for every existing contract shape
+// The new fields for every existing contract shape
 // =============================================================================
 
-describe('INV-13: existing contracts get the new fields at today’s values', () => {
+describe('existing contracts get the new fields at today’s values', () => {
   const shapes: Array<[string, AccessControlCapabilities, boolean]> = [
     ['AccessControl', ACCESS_CONTROL_CAPABILITIES, true],
     ['Ownable only', OWNABLE_ONLY_CAPABILITIES, true],
@@ -516,7 +511,7 @@ describe('INV-13: existing contracts get the new fields at today’s values', ()
     }
   );
 
-  it('INV-10: a cached admin for a two-step contract adds no row and no count (shared query key)', async () => {
+  it('a cached admin for a two-step contract adds no row and no count (shared query key)', async () => {
     const queryClient = createQueryClient();
     queryClient.setQueryData(queryKeys.contractAdminInfo(CONTRACT_ADDRESS), {
       admin: CONTRACT_ADMIN,
@@ -536,7 +531,7 @@ describe('INV-13: existing contracts get the new fields at today’s values', ()
   });
 });
 
-describe('INV-9: accessModel is null until a contract and its capabilities are there', () => {
+describe('accessModel is null until a contract and its capabilities are there', () => {
   it('no contract selected: null on all three hooks, no no-admin state', async () => {
     const mock = createMockService();
     const runtime = createRuntime(mock.service);
@@ -572,10 +567,10 @@ describe('INV-9: accessModel is null until a contract and its capabilities are t
 });
 
 // =============================================================================
-// INV-16: capabilities only, any ecosystem
+// Capabilities only, any ecosystem
 // =============================================================================
 
-describe('INV-16: the views depend on the adapter’s answers only', () => {
+describe('the views depend on the adapter’s answers only', () => {
   it('the same capabilities on a Stellar and an EVM network give deep-equal views', async () => {
     const setup = {
       capabilities: VAULT_KEEPER_CAPABILITIES,
@@ -618,10 +613,10 @@ describe('INV-16: the views depend on the adapter’s answers only', () => {
 });
 
 // =============================================================================
-// INV-19: one source for the admin
+// One source for the admin
 // =============================================================================
 
-describe('INV-19: every view shows the adapter’s admin, character for character', () => {
+describe('every view shows the adapter’s admin, character for character', () => {
   it('a mixed-case admin is shown unchanged on Roles and Authorized Accounts', async () => {
     const m = mountAll({
       capabilities: ISSUED_ASSET_CAPABILITIES,

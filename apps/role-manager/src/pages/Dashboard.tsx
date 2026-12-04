@@ -263,7 +263,7 @@ export function Dashboard() {
             hasError={hasError && !hasAccessControl}
             errorMessage={errorMessage}
             onRetry={canRetry ? refetch : undefined}
-            // SF-2 INV-6: single-admin and named no-admin contracts show their count
+            // Single-admin and named no-admin contracts show their count
             isNotSupported={!isRolesCountSupported && !isDataLoading && !hasError}
             disabled={!isRolesCountSupported}
           />

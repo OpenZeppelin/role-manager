@@ -24,7 +24,7 @@
  *
  * Follows the TransferOwnershipDialog pattern from spec 015.
  *
- * Updated by SF-3 (one-step admin transfer): with `transferMode="one-step"` the dialog says the
+ * One-step admin transfer: with `transferMode="one-step"` the dialog says the
  * transfer is immediate and cannot be undone, asks for no expiration, requires an
  * acknowledgment of the exact address, and reports success only once the contract shows the
  * new admin. Two-step mode renders and behaves as before.
@@ -126,11 +126,11 @@ export interface TransferAdminDialogProps {
   hasPendingAdminTransfer?: boolean;
   /** Callback when transaction succeeds (for parent to refresh data) */
   onSuccess?: () => void;
-  /** SF-3: default 'two-step'. */
+  /** Default 'two-step'. */
   transferMode?: 'two-step' | 'one-step';
-  /** SF-3, one-step mode: the page's action state. Nothing is sent unless it is 'enabled'. */
+  /** One-step mode: the page's action state. Nothing is sent unless it is 'enabled'. */
   transferAction?: AdminTransferAction;
-  /** SF-3, one-step mode: the admin role's display name for the warning and success sentences. */
+  /** One-step mode: the admin role's display name for the warning and success sentences. */
   adminName?: string;
 }
 
@@ -254,7 +254,7 @@ export function TransferAdminDialog({
     retry();
   }, [retry]);
 
-  // SF-3 INV-20: one-step Back and Try Again return to the form with the address kept and the
+  // One-step Back and Try Again return to the form with the address kept and the
   // tick cleared, so the next transaction needs a new acknowledgment and a new click
   const handleBackToOneStepForm = useCallback(() => {
     formSetValue('acknowledgedAddress', '');
@@ -278,9 +278,9 @@ export function TransferAdminDialog({
       : 'Initiate an admin role transfer. The new admin must accept the transfer to complete it.';
 
   // =============================================================================
-  // One-Step Content (SF-3)
+  // One-Step Content
   // One screen per step, chosen by step and errorKind only. After a submission no screen
-  // depends on transferAction, and every address shown is the one that was sent (INV-5).
+  // depends on transferAction, and every address shown is the one that was sent.
   // =============================================================================
 
   const renderOneStepContent = () => {
@@ -314,7 +314,7 @@ export function TransferAdminDialog({
               className="pb-0"
             />
             <FullAddress address={submittedAdmin} />
-            {/* INV-23: stays until the user closes it; no timer */}
+            {/* Stays until the user closes it; no timer */}
             <div className="flex justify-end">
               <Button onClick={() => handleClose(false)}>Done</Button>
             </div>
@@ -674,10 +674,10 @@ function TransferAdminFormContent({
 }
 
 // =============================================================================
-// One-Step Pieces (Internal, SF-3)
+// One-Step Pieces (Internal)
 // =============================================================================
 
-/** An address the user must be able to verify: in full, wrapped, never shortened (INV-2, INV-5). */
+/** An address the user must be able to verify: in full, wrapped, never shortened. */
 function FullAddress({ address }: { address: string | null }) {
   if (!address) return null;
   return <p className="px-2 text-center font-mono text-sm break-all">{address}</p>;
@@ -685,7 +685,7 @@ function FullAddress({ address }: { address: string | null }) {
 
 /**
  * The transaction was submitted but the contract's admin was not seen to change. Says neither
- * that the transfer failed nor that it succeeded, and offers no retry (INV-5, INV-20).
+ * that the transfer failed nor that it succeeded, and offers no retry.
  */
 function UnconfirmedTransferState({
   transactionId,
@@ -746,7 +746,7 @@ interface ImmediateTransferFormContentProps {
 
 /**
  * The one-step form: address, warning, repeated address and required tick. No expiration, no
- * accept wording, no pending-transfer note (INV-1).
+ * accept wording, no pending-transfer note.
  */
 function ImmediateTransferFormContent({
   form,
@@ -773,17 +773,17 @@ function ImmediateTransferFormContent({
   const { selectedNetwork } = useSelectedContract();
 
   const isSelfTransfer = isSameAddress(address, currentAdmin);
-  // INV-2: the address to acknowledge is the field's own value, and only while it is valid and
+  // The address to acknowledge is the field's own value, and only while it is valid and
   // not the current admin. Derived in render, never stored.
   const reviewAddress =
     address && address.trim().length > 0 && !errors.newAdminAddress && !isSelfTransfer
       ? address
       : null;
-  // INV-9: the tick is derived. It is on only while the acknowledged string is exactly the
+  // The tick is derived. It is on only while the acknowledged string is exactly the
   // address in the field, so editing the address clears it with no extra code.
   const acknowledged = reviewAddress !== null && acknowledgedAddress === reviewAddress;
 
-  // First lock (INV-17, INV-18). The hook's submission guard is the second, independent one.
+  // First lock. The hook's submission guard is the second, independent one.
   const canSubmit =
     isValid &&
     !isSubmitting &&

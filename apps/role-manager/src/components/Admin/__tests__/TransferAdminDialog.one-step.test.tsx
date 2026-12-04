@@ -1,11 +1,10 @@
 /**
- * SF-3 (sac-admin-transfer): the Transfer Admin dialog in one-step mode, rendered with its real
+ * The Transfer Admin dialog in one-step mode, rendered with its real
  * hook and the real mutation over a mocked access-control service.
- * INV-1 (form content), INV-2 (address in full), INV-5 (one screen per step), INV-9 (the tick
- * belongs to the address in the field), INV-15 (text only), INV-17 and INV-18 (nothing is sent
- * without the tick or while the action is not enabled), INV-20 (Back and Try Again need a new
- * tick), INV-23 (guarded close, full reset, success stays), INV-31 (roles, names, states).
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
+ * Covers: form content, address in full, one screen per step, the tick
+ * belongs to the address in the field, text only, nothing is sent
+ * without the tick or while the action is not enabled, Back and Try Again need a new
+ * tick, guarded close, full reset, success stays, roles, names, states.
  */
 import 'fake-indexeddb/auto';
 
@@ -186,10 +185,9 @@ afterEach(() => {
 });
 
 // =============================================================================
-// INV-1
 // =============================================================================
 
-describe('INV-1: the one-step form says what the transfer is and asks for nothing that does not apply', () => {
+describe('the one-step form says what the transfer is and asks for nothing that does not apply', () => {
   const metadataCases: Array<[string, ExpirationMetadata | undefined]> = [
     ['absent', undefined],
     ['none', { mode: 'none' }],
@@ -202,7 +200,7 @@ describe('INV-1: the one-step form says what the transfer is and asks for nothin
 
   for (const [name, expiration] of metadataCases) {
     for (const hasPendingAdminTransfer of [false, true]) {
-      it(`scenario #2: expiration ${name}, pending transfer ${hasPendingAdminTransfer}`, async () => {
+      it(`expiration ${name}, pending transfer ${hasPendingAdminTransfer}`, async () => {
         const { mock } = setup({ expiration, props: { hasPendingAdminTransfer } });
         // Present on the first render, before any address is typed and before any read settles
         const dialog = mainDialog();
@@ -247,10 +245,9 @@ describe('INV-1: the one-step form says what the transfer is and asks for nothin
 });
 
 // =============================================================================
-// INV-2
 // =============================================================================
 
-describe('INV-2: the address to acknowledge is the field’s address, shown in full', () => {
+describe('the address to acknowledge is the field’s address, shown in full', () => {
   it.each([
     ['56 characters', NEW_ADMIN],
     ['42 characters, mixed case', '0xAbCdEf0123456789aBcDeF0123456789AbCdEf99'],
@@ -288,7 +285,7 @@ describe('INV-2: the address to acknowledge is the field’s address, shown in f
     }
   );
 
-  it('scenario #5: the current admin’s address gets an inline alert, not an error step', async () => {
+  it('the current admin’s address gets an inline alert, not an error step', async () => {
     setup();
     typeAddress(ADMIN_WALLET);
     const alert = await screen.findByText(ADMIN_SELF_TRANSFER_ERROR);
@@ -299,10 +296,9 @@ describe('INV-2: the address to acknowledge is the field’s address, shown in f
 });
 
 // =============================================================================
-// INV-9
 // =============================================================================
 
-describe('INV-9: the acknowledgment exists only for the address in the field', () => {
+describe('the acknowledgment exists only for the address in the field', () => {
   it('tick, change one character, restore: off, then on again only for the exact string', async () => {
     setup();
     await fillAndTick(NEW_ADMIN);
@@ -419,11 +415,10 @@ describe('INV-9: the acknowledgment exists only for the address in the field', (
 });
 
 // =============================================================================
-// INV-17, INV-18
 // =============================================================================
 
-describe('INV-17: nothing is sent without an acknowledgment of the exact address', () => {
-  it('scenario #1: tick and submit sends one call, for the string that was ticked', async () => {
+describe('nothing is sent without an acknowledgment of the exact address', () => {
+  it('tick and submit sends one call, for the string that was ticked', async () => {
     const { mock } = setup();
     await fillAndTick(NEW_ADMIN);
     submitForm();
@@ -483,7 +478,7 @@ describe('INV-17: nothing is sent without an acknowledgment of the exact address
   });
 });
 
-describe('INV-18: nothing is sent while the action is not enabled', () => {
+describe('nothing is sent while the action is not enabled', () => {
   const REASONS: AdminTransferBlockReason[] = [
     'not-admin',
     'no-wallet',
@@ -552,7 +547,6 @@ describe('INV-18: nothing is sent while the action is not enabled', () => {
 });
 
 // =============================================================================
-// INV-5
 // =============================================================================
 
 const SCREEN_TITLES = [
@@ -573,7 +567,7 @@ function expectOnlyScreen(title: string): void {
   expect(screen.queryByLabelText(FIELD_LABEL)).toBeNull();
 }
 
-describe('INV-5: after submission, each step shows one screen that says only what is known', () => {
+describe('after submission, each step shows one screen that says only what is known', () => {
   it('pending: the wallet prompt, and nothing about a transfer having happened', async () => {
     const { mock } = setup();
     const wallet = deferred<{ id: string }>();
@@ -620,7 +614,7 @@ describe('INV-5: after submission, each step shows one screen that says only wha
     ['disabled / not-admin', blockedAction('not-admin')],
     ['hidden', { kind: 'hidden' }],
     ['undefined', undefined],
-  ])('success is unchanged when the action turns %s (A9)', async (_, action) => {
+  ])('success is unchanged when the action turns %s', async (_, action) => {
     const { update } = setup();
     await fillAndTick();
     submitForm();
@@ -712,10 +706,9 @@ describe('INV-5: after submission, each step shows one screen that says only wha
 });
 
 // =============================================================================
-// INV-15
 // =============================================================================
 
-describe('INV-15: everything from outside is rendered as text', () => {
+describe('everything from outside is rendered as text', () => {
   const MARKUP = '<img src=x onerror=alert(1)>';
 
   it('a markup-looking admin name, address and error message stay literal', async () => {
@@ -750,10 +743,9 @@ describe('INV-15: everything from outside is rendered as text', () => {
 });
 
 // =============================================================================
-// INV-20
 // =============================================================================
 
-describe('INV-20: nothing re-submits without the form', () => {
+describe('nothing re-submits without the form', () => {
   it.each([
     ['a rejected signature', new Error(USER_REJECTION_MESSAGE), 'Transaction Cancelled'],
     ['a failed transaction', new Error('boom'), 'Transfer Failed'],
@@ -801,10 +793,9 @@ describe('INV-20: nothing re-submits without the form', () => {
 });
 
 // =============================================================================
-// INV-23
 // =============================================================================
 
-describe('INV-23: closing is guarded while a transaction is out, and closing resets everything', () => {
+describe('closing is guarded while a transaction is out, and closing resets everything', () => {
   async function reachPending() {
     const ctx = setup();
     const wallet = deferred<{ id: string }>();
@@ -857,7 +848,7 @@ describe('INV-23: closing is guarded while a transaction is out, and closing res
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  // SF-3 OQ-8: a click outside the dialog is a close request through `onOpenChange`, so it
+  // A click outside the dialog is a close request through `onOpenChange`, so it
   // prompts like the close button does.
   it.each([
     ['pending', reachPending, ADMIN_TRANSFER_PENDING_TITLE],
@@ -902,7 +893,7 @@ describe('INV-23: closing is guarded while a transaction is out, and closing res
     expect(mock.transferAdminRole).toHaveBeenCalledTimes(1);
   });
 
-  it('a late wallet result after a confirmed close does not touch the reopened form (INV-24)', async () => {
+  it('a late wallet result after a confirmed close does not touch the reopened form', async () => {
     const { update, wallet, onSuccess } = await reachPending();
     fireEvent.click(closeButton());
     fireEvent.click(await screen.findByRole('button', { name: 'Close dialog anyway' }));
@@ -945,10 +936,9 @@ describe('INV-23: closing is guarded while a transaction is out, and closing res
 });
 
 // =============================================================================
-// INV-31
 // =============================================================================
 
-describe('INV-31: the warning, the acknowledgment and the reason reach every user', () => {
+describe('the warning, the acknowledgment and the reason reach every user', () => {
   it('the form’s controls are native, labelled and in reading order: field, checkbox, Cancel, submit', async () => {
     setup();
     typeAddress(NEW_ADMIN);

@@ -1,8 +1,7 @@
 /**
- * SF-3 (sac-admin-transfer): the Transfer Admin control on an admin role's member row.
- * INV-3 (the row shows the action exactly as the action rule says), INV-16 (legacy is today's
- * rule), INV-22 (only the enabled button calls the handler).
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
+ * The Transfer Admin control on an admin role's member row.
+ * Covers: the row shows the action exactly as the action rule says, legacy is today's
+ * rule, only the enabled button calls the handler.
  */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -54,7 +53,7 @@ function transferButtons(): HTMLElement[] {
 const VIEWERS = [true, false];
 const HANDLERS = [true, false];
 
-describe('INV-3: the row shows the action exactly as the action rule says', () => {
+describe('the row shows the action exactly as the action rule says', () => {
   for (const isCurrentUser of VIEWERS) {
     for (const withHandler of HANDLERS) {
       const where = `isCurrentUser=${isCurrentUser}, handler=${withHandler ? 'present' : 'absent'}`;

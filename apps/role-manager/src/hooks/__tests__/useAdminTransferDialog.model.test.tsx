@@ -1,12 +1,11 @@
 /**
- * SF-3 (sac-admin-transfer): model-based test of the one-step step machine.
- * INV-20 (nothing re-submits without the form) and INV-21 (only the listed transitions).
+ * Model-based test of the one-step step machine.
+ * Covers: nothing re-submits without the form and only the listed transitions.
  *
  * fast-check generates sequences of user, wallet, chain and clock events. After every event
- * the hook is compared with a small model of the invariants: the step, the error kind, the
+ * the hook is compared with a small model of the rules: the step, the error kind, the
  * number of transactions sent and the address of each. Every step change the hook renders
- * must be in INV-21's table.
- * (artifacts/001-sac-support/sf-3-sac-admin-transfer/03-invariants.md)
+ * must be in the allowed-transitions table.
  */
 import { act, renderHook } from '@testing-library/react';
 import fc from 'fast-check';
@@ -109,7 +108,7 @@ const event: fc.Arbitrary<Event> = fc.oneof(
 );
 
 // =============================================================================
-// Model: the invariants, as a state machine
+// Model: the rules, as a state machine
 // =============================================================================
 
 type Step = 'form' | 'pending' | 'confirming' | 'success' | 'error' | 'cancelled';
@@ -126,7 +125,7 @@ interface Model {
   sent: Address[];
 }
 
-/** INV-11 for the model: only the admin being the submitted address is success. */
+/** The read-back rule for the model: only the admin being the submitted address is success. */
 function readBack(model: Model, deadlineReached: boolean): void {
   if (model.step !== 'confirming') return;
   if (model.admin === model.submitted) {
@@ -140,7 +139,7 @@ function readBack(model: Model, deadlineReached: boolean): void {
 function applyToModel(model: Model, e: Event): void {
   switch (e.type) {
     case 'submit':
-      // INV-17, INV-19: accepted only from the form, for an address that is not the admin
+      // Accepted only from the form, for an address that is not the admin
       if (model.step === 'form' && e.address !== model.admin) {
         model.step = 'pending';
         model.submitted = e.address;
@@ -174,7 +173,7 @@ function applyToModel(model: Model, e: Event): void {
       return;
     case 'back':
     case 'retry':
-      // INV-20: back to the form from cancelled or failed only, and nothing is sent
+      // Back to the form from cancelled or failed only, and nothing is sent
       if (model.step === 'cancelled' || (model.step === 'error' && model.errorKind === 'failed')) {
         model.step = 'form';
         model.errorKind = null;
@@ -189,7 +188,7 @@ function applyToModel(model: Model, e: Event): void {
   }
 }
 
-/** INV-21's table. `→ form` is also allowed from any step when the event is a reset. */
+/** The allowed transitions. `→ form` is also allowed from any step when the event is a reset. */
 const ALLOWED = new Set([
   'form→pending',
   'pending→cancelled',
@@ -323,16 +322,16 @@ async function runSequence(events: Event[]): Promise<void> {
 
     expect(dialog().step, context).toBe(model.step);
     expect(dialog().errorKind, context).toBe(model.step === 'error' ? model.errorKind : null);
-    // INV-20: one service call per accepted submit, and none from anything else
+    // One service call per accepted submit, and none from anything else
     expect(mock.transferAdminRole.mock.calls.length, context).toBe(model.sent.length);
-    // INV-17: each call carries the address acknowledged on that submit
+    // Each call carries the address acknowledged on that submit
     expect(
       mock.transferAdminRole.mock.calls.map((call) => call[1]),
       context
     ).toEqual(model.sent);
     expect(dialog().submittedAdmin, context).toBe(model.submitted);
 
-    // INV-21: every step change rendered during this event is in the table
+    // Every step change rendered during this event is in the table
     for (let i = Math.max(renderedBefore, 0) + 1; i < rendered.length; i++) {
       const from = rendered[i - 1];
       const to = rendered[i];
@@ -368,8 +367,8 @@ afterEach(() => {
 // Tests
 // =============================================================================
 
-describe('INV-20, INV-21: the one-step step machine against its model', () => {
-  it('INV-20, INV-21 (model): for generated event sequences the hook sends once per accepted submit and makes only the listed transitions', async () => {
+describe('the one-step step machine against its model', () => {
+  it('model: for generated event sequences the hook sends once per accepted submit and makes only the listed transitions', async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(event, { minLength: 1, maxLength: 24 }), runSequence),
       { numRuns: 150, seed: 20261203 }
@@ -432,8 +431,8 @@ describe('INV-20, INV-21: the one-step step machine against its model', () => {
       ],
       'success',
     ],
-  ])('INV-20, INV-21 (model, fixed sequence): %s', async (_, events, lastStep) => {
-    // The model must itself end where the invariants say, so the comparison is not vacuous
+  ])('model, fixed sequence: %s', async (_, events, lastStep) => {
+    // The model must itself end where the rules say, so the comparison is not vacuous
     const model: Model = {
       step: 'form',
       errorKind: null,

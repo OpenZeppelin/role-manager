@@ -1,10 +1,10 @@
 /**
- * ImmediateTransferAcknowledgment Component (SF-3)
+ * ImmediateTransferAcknowledgment Component
  *
  * Warning, repeated address and required tick for a transfer that takes effect at once and
  * cannot be undone. It knows nothing about admins or owners: the parent supplies every string
  * and derives the tick, so this component holds no state and the tick can never outlive the
- * address it was made for (INV-2, INV-9, INV-31).
+ * address it was made for.
  */
 import { AlertTriangle } from 'lucide-react';
 import { useId } from 'react';
@@ -74,7 +74,7 @@ export function ImmediateTransferAcknowledgment({
       {hasAddress && (
         <div className="rounded-lg border p-3">
           <p className="text-xs text-muted-foreground">{addressLabel}</p>
-          {/* Shown in full and wrapped: the user verifies every character (INV-2) */}
+          {/* Shown in full and wrapped: the user verifies every character */}
           <p className="mt-1 font-mono text-sm break-all">{address}</p>
         </div>
       )}

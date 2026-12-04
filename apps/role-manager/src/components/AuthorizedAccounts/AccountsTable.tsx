@@ -41,7 +41,7 @@ export interface AccountsTableProps {
   toolbar: React.ReactNode;
   /**
    * Whether rows offer "Edit Roles". Default true. false omits the column, header and cells,
-   * for a contract with no roles to grant (SF-2 INV-3, INV-20).
+   * for a contract with no roles to grant.
    */
   showRoleActions?: boolean;
 }
