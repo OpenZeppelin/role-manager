@@ -25,7 +25,7 @@ Contracts with a two-step admin transfer (initiate, then accept) are not affecte
 
 ## What the user sees
 
-The screenshots come from a run of the app on Stellar Testnet on 4 December 2026. Every transaction in it was signed by a test account and submitted to the network. Each image is cropped to the part of the page its step describes, and the images live in `docs/images/admin-transfer/`. Two screenshots are still pending, the wallet's signing prompt and the success screen. Each has a placeholder with the file name it will get.
+The screenshots come from two runs of the app on Stellar Testnet on 4 December 2026. Every transaction in them was signed by a test account and submitted to the network. The wallet's signing prompt is from the real Freighter extension. That prompt and the success screen come from the second run, so they show a different new admin address from the dialog screenshots before them. Each image is cropped to the part of the page its step describes, and the images live in `docs/images/admin-transfer/`.
 
 1. **Roles page.** The admin role lists one member, the admin address. Its row has one action, "Transfer Admin". Every viewer sees the button. It is enabled only for the admin's own wallet. For anyone else it is disabled, and the reason is shown as text next to it.
 
@@ -37,13 +37,13 @@ The screenshots come from a run of the app on Stellar Testnet on 4 December 2026
 
    ![Roles page with another wallet connected: the Transfer Admin button is disabled, with the text Only the current admin can transfer](images/admin-transfer/03-non-admin-disabled.png)
 
-2. **Dialog, before an address is entered.** The title is "Transfer Admin". A warning says "This transfer is immediate and cannot be undone". There is no expiration field. The acknowledgment checkbox and the submit button are disabled.
+2. **Dialog, before an address is entered.** The title is "Transfer Admin". A warning says "This transfer is immediate and cannot be undone". There is no expiration field. The acknowledgment checkbox and the submit button are disabled. The grey text in the address field is the example placeholder, not an entered address.
 
-   <img src="images/admin-transfer/06-dialog-empty.png" alt="Transfer Admin dialog with no address entered: the warning is shown, and the checkbox and the submit button are disabled" width="504" />
+   <img src="images/admin-transfer/06-dialog-empty.png" alt="Transfer Admin dialog with no address entered: the address field shows its grey example placeholder, the warning is shown, and the checkbox and the submit button are disabled" width="504" />
 
-3. **Address entered.** The address appears again below the warning, in full and never shortened. The checkbox becomes available. Entering the current admin's address shows "This address is already the admin." and nothing can be sent.
+3. **Address entered.** A "Resolved account" block appears under the field, with the account in short form and a copy button. The address appears again below the warning, in full and never shortened. The checkbox becomes available. Entering the current admin's address shows "This address is already the admin." and nothing can be sent.
 
-   <img src="images/admin-transfer/08-before-tick.png" alt="Transfer Admin dialog with an address entered: the address is repeated in full below the warning, the checkbox is not ticked and the submit button is disabled" width="504" />
+   <img src="images/admin-transfer/08-before-tick.png" alt="Transfer Admin dialog with an address entered: a Resolved account block is under the field, the address is repeated in full below the warning, the checkbox is not ticked and the submit button is disabled" width="504" />
 
 4. **Acknowledgment ticked.** The submit button "Transfer Admin" becomes enabled. The tick belongs to the address it was made for. Any change to the address removes it.
 
@@ -53,13 +53,15 @@ The screenshots come from a run of the app on Stellar Testnet on 4 December 2026
 
    <img src="images/admin-transfer/13-signing-app.png" alt="Transfer Admin dialog showing Transferring Admin and Waiting for wallet signature" width="504" />
 
-   > _Screenshot pending: `14-signing-wallet.png` (the wallet's signing prompt)._
+   The wallet's prompt, here from the Freighter extension. It names the site that asks (`127.0.0.1`, because this run served the app locally), the signing account, the network and the fee. The image is cut at the lower edge of the wallet's window.
+
+   <img src="images/admin-transfer/14-signing-wallet.png" alt="Freighter's Confirm Transaction prompt: the requesting site, the wallet account, the network Test Net, the fee, a Transaction details link, and the Cancel and Confirm buttons" width="672" />
 
 6. **Confirming.** After the transaction is submitted, the dialog shows "Confirming the New Admin…" until the contract shows the new admin. This is often too short to notice.
 
 7. **Success.** "Admin Transferred", the new admin's address in full, the transaction id (a link when an explorer is known), and a "Done" button. The dialog stays open until the user closes it.
 
-   > _Screenshot pending: `16-success.png`._
+   <img src="images/admin-transfer/16-success.png" alt="Transfer Admin dialog showing Admin Transferred: the new admin's address in full, the transaction id as a link, and a Done button" width="504" />
 
 8. **Roles page afterwards.** The admin role shows the new address. There is no pending transfer and nothing to accept. The wallet that sent the transfer is no longer the admin, so its button is now disabled with "Only the current admin can transfer."
 
