@@ -25,39 +25,45 @@ Contracts with a two-step admin transfer (initiate, then accept) are not affecte
 
 ## What the user sees
 
-Screenshots come from a manual run on Stellar Testnet with real signatures. That run has not happened yet, so each screenshot below is a placeholder with the file name it will get. The images will live in `docs/images/admin-transfer/`.
+The screenshots come from a run of the app on Stellar Testnet on 4 December 2026. Every transaction in it was signed by a test account and submitted to the network. Each image is cropped to the part of the page its step describes, and the images live in `docs/images/admin-transfer/`. Two screenshots are still pending, the wallet's signing prompt and the success screen. Each has a placeholder with the file name it will get.
 
 1. **Roles page.** The admin role lists one member, the admin address. Its row has one action, "Transfer Admin". Every viewer sees the button. It is enabled only for the admin's own wallet. For anyone else it is disabled, and the reason is shown as text next to it.
 
-   > _Screenshot pending: `05-admin-enabled.png` (action enabled for the admin's wallet)._
-   >
-   > _Screenshot pending: `03-non-admin-disabled.png` (action disabled with its reason)._
+   The admin's own wallet is connected, and the action is enabled:
+
+   ![Roles page with the admin's wallet connected: the admin row is marked You and its Transfer Admin button is enabled](images/admin-transfer/05-admin-enabled.png)
+
+   Another wallet is connected, and the action is disabled with its reason:
+
+   ![Roles page with another wallet connected: the Transfer Admin button is disabled, with the text Only the current admin can transfer](images/admin-transfer/03-non-admin-disabled.png)
 
 2. **Dialog, before an address is entered.** The title is "Transfer Admin". A warning says "This transfer is immediate and cannot be undone". There is no expiration field. The acknowledgment checkbox and the submit button are disabled.
 
-   > _Screenshot pending: `06-dialog-empty.png`._
+   <img src="images/admin-transfer/06-dialog-empty.png" alt="Transfer Admin dialog with no address entered: the warning is shown, and the checkbox and the submit button are disabled" width="504" />
 
 3. **Address entered.** The address appears again below the warning, in full and never shortened. The checkbox becomes available. Entering the current admin's address shows "This address is already the admin." and nothing can be sent.
 
-   > _Screenshot pending: `08-before-tick.png`._
+   <img src="images/admin-transfer/08-before-tick.png" alt="Transfer Admin dialog with an address entered: the address is repeated in full below the warning, the checkbox is not ticked and the submit button is disabled" width="504" />
 
 4. **Acknowledgment ticked.** The submit button "Transfer Admin" becomes enabled. The tick belongs to the address it was made for. Any change to the address removes it.
 
-   > _Screenshot pending: `09-after-tick.png`._
+   <img src="images/admin-transfer/09-after-tick.png" alt="Transfer Admin dialog with the acknowledgment ticked: the submit button is enabled" width="504" />
 
 5. **Signing.** The dialog shows "Transferring Admin…" while the wallet asks for one signature.
 
-   > _Screenshot pending: `13-signing-app.png`, `14-signing-wallet.png`._
+   <img src="images/admin-transfer/13-signing-app.png" alt="Transfer Admin dialog showing Transferring Admin and Waiting for wallet signature" width="504" />
+
+   > _Screenshot pending: `14-signing-wallet.png` (the wallet's signing prompt)._
 
 6. **Confirming.** After the transaction is submitted, the dialog shows "Confirming the New Admin…" until the contract shows the new admin. This is often too short to notice.
 
-7. **Success.** "Admin Transferred", the new admin's address in full, and a "Done" button. The dialog stays open until the user closes it.
+7. **Success.** "Admin Transferred", the new admin's address in full, the transaction id (a link when an explorer is known), and a "Done" button. The dialog stays open until the user closes it.
 
    > _Screenshot pending: `16-success.png`._
 
 8. **Roles page afterwards.** The admin role shows the new address. There is no pending transfer and nothing to accept. The wallet that sent the transfer is no longer the admin, so its button is now disabled with "Only the current admin can transfer."
 
-   > _Screenshot pending: `17-roles-new-admin.png`._
+   ![Roles page after the transfer: the admin row shows the new address, and the Transfer Admin button is disabled for the wallet that sent the transfer](images/admin-transfer/17-roles-new-admin.png)
 
 ## Why the action can be disabled
 
