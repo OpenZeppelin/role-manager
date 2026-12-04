@@ -3,8 +3,7 @@
  * model is a single admin, nothing speaks of an owner, the Security Notice names the admin with
  * the adapter's text, and the adapter-named role offers no Edit. Every other contract keeps
  * today's Edit button, and its notice shows the Owner privileges paragraph only when
- * the contract has `hasOwnable` (decision 2026-12-03). Keyed off capabilities and
- * labels only.
+ * the contract has `hasOwnable`. Keyed off capabilities and labels only.
  */
 import 'fake-indexeddb/auto';
 
@@ -219,7 +218,7 @@ it('adapter text in the Security Notice is rendered as text', async () => {
 
 // =============================================================================
 // Every other contract: today's Edit button; the Owner privileges paragraph only for a
-// contract with an owner (decision 2026-12-03)
+// contract with an owner (`hasOwnable`)
 // =============================================================================
 
 const ROLE_ASSIGNMENTS_SENTENCE =

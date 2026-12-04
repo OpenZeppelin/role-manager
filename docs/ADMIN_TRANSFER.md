@@ -61,13 +61,14 @@ Screenshots come from a manual run on Stellar Testnet with real signatures. That
 
 ## Why the action can be disabled
 
-| Text next to the button                                                             | When                                                                                              |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| "Connect the admin's wallet to transfer."                                           | No wallet is connected.                                                                           |
-| "Only the current admin can transfer."                                              | A wallet is connected, and it is not the admin.                                                   |
-| "The admin is a contract. It cannot sign from a wallet."                            | The adapter reports the admin as a contract, and the connected wallet is not that address.        |
-| "Checking transfer options…"                                                        | The app is still reading the contract's transfer settings. This ends when that one read finishes. |
-| "This contract reports an admin transfer setup that Role Manager does not support." | The adapter's answers contradict each other (see [For adapter authors](#for-adapter-authors)).    |
+| Text next to the button                                                             | When                                                                                                                                              |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Connect the admin's wallet to transfer."                                           | No wallet is connected.                                                                                                                           |
+| "Only the current admin can transfer."                                              | A wallet is connected, and it is not the admin.                                                                                                   |
+| "The admin is a contract. It cannot sign from a wallet."                            | The adapter reports the admin as a contract, and the connected wallet is not that address.                                                        |
+| "Checking transfer options…"                                                        | The app is still reading the contract's transfer settings. This ends when that one read succeeds or fails.                                        |
+| "Transfer options could not be checked. Reload the page to try again."              | That read failed, so the app cannot rule out a contradiction. The action stays disabled for every viewer until a reload reads the settings again. |
+| "This contract reports an admin transfer setup that Role Manager does not support." | The adapter's answers contradict each other (see [For adapter authors](#for-adapter-authors)).                                                    |
 
 A contract with no admin shows no Transfer Admin action at all.
 
