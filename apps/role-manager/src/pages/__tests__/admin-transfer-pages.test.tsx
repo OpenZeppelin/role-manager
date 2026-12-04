@@ -673,6 +673,7 @@ describe('no path around the acknowledgment', () => {
 
 describe('no dialog for contradictory or absent transfer capabilities', () => {
   const CONFLICT = caps({ ...ISSUED_ASSET_CAPABILITIES, hasTwoStepAdmin: true });
+  const TWO_STEP_ONLY = { hasTwoStepAdmin: true, hasOneStepAdminTransfer: false };
   const SINGLE_ADMIN_NO_TRANSFER = caps({ hasSingleAdmin: true });
 
   it.each([
@@ -750,6 +751,18 @@ describe('no dialog for contradictory or absent transfer capabilities', () => {
     await report(CONFLICT);
     await waitFor(() => expect(transferDialog()).toBeNull());
     expect(h.blockTimeReads).toBe(before);
+  });
+
+  it('the one-step dialog open on its form never becomes the two-step form when the adapter reports two-step instead', async () => {
+    const { page, report } = await openThenContradict();
+    const before = h.blockTimeReads;
+    // One-step off, two-step on: a runnable mode, but not the one this dialog opened with
+    await report(caps({ ...ISSUED_ASSET_CAPABILITIES, ...TWO_STEP_ONLY }));
+
+    await waitFor(() => expect(transferDialog()).toBeNull());
+    expect(screen.queryByText(/initiate admin transfer/i)).toBeNull();
+    expect(h.blockTimeReads).toBe(before);
+    expect(page.mock.transferAdminRole).not.toHaveBeenCalled();
   });
 
   it('the dialog does not reopen by itself when the capabilities become one-step again, and a new visit starts empty', async () => {

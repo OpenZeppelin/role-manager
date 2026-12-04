@@ -156,20 +156,17 @@ export function Roles() {
       ? adminTransfer.mode
       : null;
   const canRunAdminTransfer = runnableAdminTransferMode !== null;
-  // The dialog's content stays mounted for its closing render and exit animation.
-  // When the mode stops being runnable there is no form to show, so the dialog keeps the last
-  // runnable one while it closes. Mapping 'conflict' to two-step would show the two-step form
-  // for a contract whose transfer is immediate.
+  // The dialog's mode is pinned when it opens (handleTransferAdmin), so an open dialog never
+  // swaps one form for the other. Its content stays mounted for its closing render and exit
+  // animation, and keeps the pinned form while it closes.
   const [transferAdminDialogMode, setTransferAdminDialogMode] = useState<'two-step' | 'one-step'>(
     'two-step'
   );
-  // Both updates run during render, so no commit ever carries the stale values.
-  if (runnableAdminTransferMode !== null && runnableAdminTransferMode !== transferAdminDialogMode) {
-    setTransferAdminDialogMode(runnableAdminTransferMode);
-  }
-  // Losing the mode ends the visit: clear the open flag, or the dialog would reopen by itself
-  // once the capabilities became runnable again.
-  if (!canRunAdminTransfer && isTransferAdminDialogOpen) {
+  // The contract's mode no longer being the pinned one ends the visit: a form for one mode must
+  // not front a transfer of the other, and a mode that is not runnable has no form at all. The
+  // update runs during render, so no commit shows the dialog open with a stale mode, and clearing
+  // the flag keeps the dialog from reopening by itself later.
+  if (isTransferAdminDialogOpen && runnableAdminTransferMode !== transferAdminDialogMode) {
     setIsTransferAdminDialogOpen(false);
   }
 
@@ -262,8 +259,10 @@ export function Roles() {
 
   // Spec 016 (T028): Open transfer admin dialog
   const handleTransferAdmin = useCallback(() => {
+    if (runnableAdminTransferMode === null) return;
+    setTransferAdminDialogMode(runnableAdminTransferMode);
     setIsTransferAdminDialogOpen(true);
-  }, []);
+  }, [runnableAdminTransferMode]);
 
   // Spec 016 (T038): Open accept admin transfer dialog
   const handleAcceptAdminTransfer = useCallback(() => {
@@ -606,13 +605,15 @@ export function Roles() {
         const hasPendingAdminTransferFlag = !!(pendingAdminTransfer && adminState === 'pending');
         return (
           <TransferAdminDialog
-            // Never open for contradictory or absent transfer capabilities, so the
-            // two-step dialog cannot front a transfer the contract would run at once
-            open={isTransferAdminDialogOpen && canRunAdminTransfer}
+            // Open only while the contract's mode is the one pinned at open, so the two-step
+            // dialog cannot front a transfer the contract would run at once
+            open={
+              isTransferAdminDialogOpen && runnableAdminTransferMode === transferAdminDialogMode
+            }
             onOpenChange={setIsTransferAdminDialogOpen}
             currentAdmin={currentAdmin}
             hasPendingAdminTransfer={hasPendingAdminTransferFlag}
-            transferMode={runnableAdminTransferMode ?? transferAdminDialogMode}
+            transferMode={transferAdminDialogMode}
             transferAction={adminTransfer.action}
             adminName={resolveAdminRoleText(capabilities).name}
           />
