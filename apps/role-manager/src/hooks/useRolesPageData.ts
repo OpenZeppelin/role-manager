@@ -312,10 +312,13 @@ export function useRolesPageData(): UseRolesPageDataReturn {
   );
   // A one-step admin also needs the mode, to rule out a contradiction
   const adminTransferMode = getAdminTransferMode(capabilities);
-  const { metadata: adminExpirationMetadata, isLoading: isAdminExpirationLoading } =
-    useExpirationMetadata(runtime, contractAddress, 'admin', {
-      enabled: hasTwoStepAdmin || adminTransferMode === 'one-step',
-    });
+  const {
+    metadata: adminExpirationMetadata,
+    isLoading: isAdminExpirationLoading,
+    error: adminExpirationError,
+  } = useExpirationMetadata(runtime, contractAddress, 'admin', {
+    enabled: hasTwoStepAdmin || adminTransferMode === 'one-step',
+  });
 
   // =============================================================================
   // Computed Values
@@ -431,6 +434,7 @@ export function useRolesPageData(): UseRolesPageDataReturn {
   const transferAdminAddress = adminRoleExists ? (adminInfo?.admin ?? null) : null;
   const transferAdminAddressKind = adminRoleExists ? adminInfo?.adminAddressKind : undefined;
   const adminExpirationMode = adminExpirationMetadata?.mode;
+  const hasAdminExpirationError = adminExpirationError !== null;
   const adminTransfer = useMemo(
     (): AdminTransferView => ({
       mode: adminTransferMode,
@@ -441,6 +445,7 @@ export function useRolesPageData(): UseRolesPageDataReturn {
         connectedAddress,
         expirationMode: adminExpirationMode,
         isExpirationLoading: isAdminExpirationLoading,
+        hasExpirationError: hasAdminExpirationError,
       }),
     }),
     [
@@ -450,6 +455,7 @@ export function useRolesPageData(): UseRolesPageDataReturn {
       connectedAddress,
       adminExpirationMode,
       isAdminExpirationLoading,
+      hasAdminExpirationError,
     ]
   );
 

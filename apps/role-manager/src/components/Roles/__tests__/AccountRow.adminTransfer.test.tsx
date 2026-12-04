@@ -20,6 +20,7 @@ vi.mock('@/components/Shared/ResolvedAddressDisplay', () => ({
 const ADMIN = 'GDQP2KPQGKIHYJGXNUIYOMHARUARCA7DJT5FO2FFOOKY3B2WSQHG4W37';
 const REASONS: AdminTransferBlockReason[] = [
   'checking',
+  'check-failed',
   'unsupported',
   'admin-is-contract',
   'no-wallet',

@@ -407,6 +407,7 @@ describe('nothing is sent without an acknowledgment of the exact address', () =>
 describe('nothing is sent while the action is not enabled', () => {
   const reasons: AdminTransferBlockReason[] = [
     'checking',
+    'check-failed',
     'unsupported',
     'admin-is-contract',
     'no-wallet',

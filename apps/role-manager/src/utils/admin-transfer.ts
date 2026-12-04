@@ -29,6 +29,7 @@ export type AdminTransferMode = 'none' | 'two-step' | 'one-step' | 'conflict';
 /** Why the action is shown but cannot be used. */
 export type AdminTransferBlockReason =
   | 'checking' // the expiration mode is still loading
+  | 'check-failed' // the expiration mode could not be read
   | 'unsupported' // contradictory capabilities
   | 'admin-is-contract' // the admin is a contract and the wallet is not that address
   | 'no-wallet'
@@ -127,7 +128,7 @@ export function getAdminTransferMode(
 /**
  * The single rule for offering the Transfer Admin action. First match wins.
  * `enabled` is returned only in one-step mode, for a wallet whose address equals the admin,
- * with no contradicting expiration mode and the expiration mode known.
+ * with no contradicting expiration mode, the expiration read not loading and not failed.
  */
 export function getAdminTransferAction(input: {
   mode: AdminTransferMode;
@@ -136,6 +137,7 @@ export function getAdminTransferAction(input: {
   connectedAddress: string | null | undefined;
   expirationMode: ExpirationMetadata['mode'] | undefined;
   isExpirationLoading: boolean;
+  hasExpirationError: boolean;
 }): AdminTransferAction {
   const { mode, adminAddress, adminAddressKind, connectedAddress, expirationMode } = input;
 
@@ -151,6 +153,8 @@ export function getAdminTransferAction(input: {
   }
   // Until the mode is known the action waits
   if (input.isExpirationLoading) return blocked('checking');
+  // A failed read cannot rule out a contradiction, so the action stays blocked
+  if (input.hasExpirationError) return blocked('check-failed');
   // A matching wallet is allowed even for a contract admin: a contract account can be a wallet
   if (isSameAddress(connectedAddress, adminAddress)) return ENABLED_ACTION;
   if (adminAddressKind === 'contract') return blocked('admin-is-contract');

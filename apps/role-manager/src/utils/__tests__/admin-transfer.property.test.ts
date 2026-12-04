@@ -94,6 +94,7 @@ const actionInputArb = fc.record({
   connectedAddress: addressArb,
   expirationMode: expirationArb,
   isExpirationLoading: fc.boolean(),
+  hasExpirationError: fc.boolean(),
 });
 
 const actionArb: fc.Arbitrary<AdminTransferAction> = fc.oneof(
@@ -101,7 +102,14 @@ const actionArb: fc.Arbitrary<AdminTransferAction> = fc.oneof(
   fc.constant<AdminTransferAction>({ kind: 'hidden' }),
   fc.constant<AdminTransferAction>({ kind: 'legacy' }),
   fc
-    .constantFrom('checking', 'unsupported', 'admin-is-contract', 'no-wallet', 'not-admin' as const)
+    .constantFrom(
+      'checking',
+      'check-failed',
+      'unsupported',
+      'admin-is-contract',
+      'no-wallet',
+      'not-admin' as const
+    )
     .map(
       (reason): AdminTransferAction => ({
         kind: 'disabled',
@@ -193,7 +201,7 @@ describe('getAdminTransferAction (properties)', () => {
     );
   });
 
-  it('enabled implies one-step, a non-blank admin, a matching wallet, no contradicting expiration and no loading', () => {
+  it('enabled implies one-step, a non-blank admin, a matching wallet, no contradicting expiration, no loading and no failed read', () => {
     fc.assert(
       fc.property(actionInputArb, (input) => {
         if (getAdminTransferAction(input).kind !== 'enabled') return;
@@ -203,11 +211,12 @@ describe('getAdminTransferAction (properties)', () => {
         expect(input.expirationMode).not.toBe('required');
         expect(input.expirationMode).not.toBe('contract-managed');
         expect(input.isExpirationLoading).toBe(false);
+        expect(input.hasExpirationError).toBe(false);
       })
     );
   });
 
-  it('and conversely: those five conditions always give enabled', () => {
+  it('and conversely: those conditions always give enabled', () => {
     fc.assert(
       fc.property(actionInputArb, (input) => {
         const all =
@@ -216,7 +225,8 @@ describe('getAdminTransferAction (properties)', () => {
           same(input.connectedAddress, input.adminAddress) &&
           input.expirationMode !== 'required' &&
           input.expirationMode !== 'contract-managed' &&
-          !input.isExpirationLoading;
+          !input.isExpirationLoading &&
+          !input.hasExpirationError;
         expect(getAdminTransferAction(input).kind === 'enabled').toBe(all);
       })
     );
@@ -269,6 +279,7 @@ describe('getAdminTransferAction (properties)', () => {
             input.expirationMode !== 'required' &&
             input.expirationMode !== 'contract-managed' &&
             !input.isExpirationLoading &&
+            !input.hasExpirationError &&
             !same(input.connectedAddress, input.adminAddress)
         );
         const action = getAdminTransferAction(input);

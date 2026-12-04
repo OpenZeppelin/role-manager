@@ -12,6 +12,7 @@ import { ADMIN_ROLE_NAME } from './roles';
 /** Why the Transfer Admin action is shown but disabled, as visible text next to the button. */
 export const ADMIN_TRANSFER_BLOCK_MESSAGES: Record<AdminTransferBlockReason, string> = {
   checking: 'Checking transfer options…',
+  'check-failed': 'Transfer options could not be checked. Reload the page to try again.',
   unsupported: 'This contract reports an admin transfer setup that Role Manager does not support.',
   'admin-is-contract': 'The admin is a contract. It cannot sign from a wallet.',
   'no-wallet': "Connect the admin's wallet to transfer.",

@@ -484,6 +484,7 @@ describe('nothing is sent while the action is not enabled', () => {
     'no-wallet',
     'admin-is-contract',
     'checking',
+    'check-failed',
     'unsupported',
   ];
 

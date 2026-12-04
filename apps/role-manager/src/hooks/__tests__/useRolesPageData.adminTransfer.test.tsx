@@ -364,7 +364,7 @@ describe('the expiration mode gates the action', () => {
     }
   );
 
-  it('a failed metadata read falls through to the wallet rule', async () => {
+  it('a failed metadata read blocks the action for every viewer, the admin too', async () => {
     connect(ADMIN_WALLET);
     const m = mount({
       capabilities: ISSUED_ASSET_CAPABILITIES,
@@ -373,10 +373,13 @@ describe('the expiration mode gates the action', () => {
       },
     });
     await waitFor(() => expect(adminExpirationCalls(m)).toBe(1));
-    await waitFor(() => expect(m.result.current.adminTransfer.action).toEqual(ENABLED));
+    await waitFor(() =>
+      expect(m.result.current.adminTransfer.action).toEqual(blocked('check-failed'))
+    );
+    expect(m.result.current.adminTransfer.mode).toBe('one-step');
     connect(BYSTANDER);
     m.rerender();
-    expect(m.result.current.adminTransfer.action).toEqual(blocked('not-admin'));
+    expect(m.result.current.adminTransfer.action).toEqual(blocked('check-failed'));
   });
 
   it('a service without getExpirationMetadata never shows "checking", on any render', async () => {

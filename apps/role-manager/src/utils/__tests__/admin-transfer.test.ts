@@ -35,6 +35,7 @@ function actionInput(overrides: Partial<ActionInput> = {}): ActionInput {
     connectedAddress: ADMIN,
     expirationMode: 'none',
     isExpirationLoading: false,
+    hasExpirationError: false,
     ...overrides,
   };
 }
@@ -195,6 +196,26 @@ describe('getAdminTransferAction, the expected-results table', () => {
       disabled('checking'),
     ],
     [
+      'expiration read failed, admin’s wallet',
+      { expirationMode: undefined, hasExpirationError: true },
+      disabled('check-failed'),
+    ],
+    [
+      'expiration read failed, another wallet',
+      { expirationMode: undefined, hasExpirationError: true, connectedAddress: OTHER },
+      disabled('check-failed'),
+    ],
+    [
+      'expiration read failed with a cached mode none, admin’s wallet',
+      { expirationMode: 'none', hasExpirationError: true },
+      disabled('check-failed'),
+    ],
+    [
+      'expiration read failed, two-step stays legacy',
+      { mode: 'two-step', expirationMode: undefined, hasExpirationError: true },
+      { kind: 'legacy' },
+    ],
+    [
       'contradicting expiration wins over loading',
       { expirationMode: 'required', isExpirationLoading: true },
       disabled('unsupported'),
@@ -253,6 +274,7 @@ describe('getAdminTransferAction, the expected-results table', () => {
   it('every block reason has a non-empty message', () => {
     const reasons: AdminTransferBlockReason[] = [
       'checking',
+      'check-failed',
       'unsupported',
       'admin-is-contract',
       'no-wallet',
@@ -577,6 +599,7 @@ describe('the rules take no network, ecosystem or address-format input', () => {
       'adminAddressKind',
       'connectedAddress',
       'expirationMode',
+      'hasExpirationError',
       'isExpirationLoading',
       'mode',
     ]);
