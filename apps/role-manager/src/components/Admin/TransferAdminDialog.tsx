@@ -99,6 +99,9 @@ import {
   WalletDisconnectedAlert,
 } from '../Shared';
 
+/** Shown in the empty address field when the ecosystem supplies no example address. */
+const ADDRESS_PLACEHOLDER_FALLBACK = 'Enter address';
+
 const EMPTY_FORM: TransferAdminFormData = {
   newAdminAddress: '',
   expirationBlock: '',
@@ -586,8 +589,9 @@ function TransferAdminFormContent({
         label="New Admin Address"
         placeholder={
           runtime
-            ? (getEcosystemMetadata(runtime.networkConfig.ecosystem)?.addressExample ?? '0x...')
-            : '0x...'
+            ? (getEcosystemMetadata(runtime.networkConfig.ecosystem)?.addressExample ??
+              ADDRESS_PLACEHOLDER_FALLBACK)
+            : ADDRESS_PLACEHOLDER_FALLBACK
         }
         helperText="The address that will become the new admin of this contract."
         control={control}
@@ -813,8 +817,9 @@ function ImmediateTransferFormContent({
         label="New Admin Address"
         placeholder={
           runtime
-            ? (getEcosystemMetadata(runtime.networkConfig.ecosystem)?.addressExample ?? '0x...')
-            : '0x...'
+            ? (getEcosystemMetadata(runtime.networkConfig.ecosystem)?.addressExample ??
+              ADDRESS_PLACEHOLDER_FALLBACK)
+            : ADDRESS_PLACEHOLDER_FALLBACK
         }
         helperText="The address that will become the new admin of this contract."
         control={control}
