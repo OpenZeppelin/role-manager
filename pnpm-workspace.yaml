@@ -26,8 +26,8 @@ overrides:
   # dist/*.js -- and 2.2.0 still exports that type, so crossing the major here is
   # type-only. Reached via @coinbase/wallet-sdk from @wagmi/connectors.
   '@metamask/eth-json-rpc-provider': ^2.2.0
-  '@openzeppelin/ui-types': 3.6.0
-  '@openzeppelin/ui-utils': 4.0.2
+  '@openzeppelin/ui-types': 3.7.0
+  '@openzeppelin/ui-utils': 4.0.3
   react-hook-form: 7.79.0
   # Security overrides — see PR adding these for full advisory list
   'axios@<1.20.0': ^1.20.0
@@ -61,11 +61,6 @@ overrides:
   '@humanfs/node@<0.16.8': ^0.16.8
   'nanoid@>=3.0.0 <3.3.18': ^3.3.18
   'zod@>=4.0.0 <4.6.6': ^4.6.6
-  # @stellar/stellar-sdk@14 declares toml ^3.0.0 and has no release on toml 4/5; every
-  # toml <=5.0.0 is affected. toml 5 keeps the CommonJS `parse(input)` entry point,
-  # which is the SDK's only call site (lib/stellartoml), and still returns offset
-  # date-times as Date, so crossing the major here does not change the API it uses.
-  'toml@<5.0.1': ^5.0.1
   # @solana/web3.js@1 declares jayson ^4.1.1, and jayson 4 depends on stream-json 1.x,
   # which every stream-json advisory up to 3.6.0 covers. jayson 5 drops stream-json.
   # web3.js imports only `jayson/lib/client/browser`, whose API is unchanged in 5.0.0
