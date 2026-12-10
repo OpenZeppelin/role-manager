@@ -243,6 +243,21 @@ cmd_doctor() {
       fail+=("GET / -> $code '$title'")
     code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/roles" || true)
     [ "$code" = 200 ] && echo "http: /roles (SPA fallback) -> $code" || fail+=("GET /roles -> $code")
+    if [ "$MODE" = docker ]; then
+      # Cache-Control from docker/static-web-server.toml. It relies on a 2.44.3 path-matching quirk,
+      # so a static-web-server bump can break it: a hashed asset must stay immutable, a 404 no-store.
+      local asset got
+      asset=$(grep -o 'src="/assets/[^"]*\.js"' "$RUN_DIR/index.html" 2>/dev/null | head -1 | cut -d'"' -f2 || true)
+      if [ -z "$asset" ]; then fail+=("no /assets/*.js script in index.html")
+      else
+        got=$(curl -s -o /dev/null -w '%{http_code} %header{cache-control}' "$URL$asset" || true)
+        [ "$got" = "200 public, max-age=31536000, immutable" ] && echo "cache: $asset -> $got" ||
+          fail+=("GET $asset -> '$got', expected '200 public, max-age=31536000, immutable'")
+      fi
+      got=$(curl -s -o /dev/null -w '%{http_code} %header{cache-control}' "$URL/assets/verify-missing.js" || true)
+      [ "$got" = "404 no-store" ] && echo "cache: /assets/verify-missing.js -> $got" ||
+        fail+=("GET /assets/verify-missing.js -> '$got', expected '404 no-store'")
+    fi
     rm -f "$RUN_DIR/index.html"
     if harness_ready; then
       if node "$SKILL_DIR/scripts/drive.mjs" --url "$URL" --out "$EVIDENCE/doctor" --journey smoke --mode "$MODE" >"$RUN_DIR/smoke.out" 2>&1; then
