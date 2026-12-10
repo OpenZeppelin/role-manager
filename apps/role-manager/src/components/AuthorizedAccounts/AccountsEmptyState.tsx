@@ -2,8 +2,8 @@
  * AccountsEmptyState Component
  * Feature: 011-accounts-real-data
  *
- * Empty state displayed when a contract does not implement
- * OpenZeppelin AccessControl or Ownable interfaces.
+ * Empty state displayed when the adapter reports no access control model
+ * the app can manage. Generic copy.
  *
  * Task: T033
  */
@@ -23,7 +23,7 @@ export interface AccountsEmptyStateProps {
 /**
  * AccountsEmptyState - Empty state for unsupported contracts
  *
- * Shows when the selected contract doesn't implement AccessControl/Ownable.
+ * Shows when the selected contract fails the support gate.
  *
  * @param contractName - The name of the contract to display in the message
  */
@@ -32,7 +32,7 @@ export function AccountsEmptyState({ contractName }: AccountsEmptyStateProps) {
     <div className="py-16 px-4">
       <PageEmptyState
         title="Access Control Not Supported"
-        description={`${contractName} does not implement OpenZeppelin AccessControl or Ownable interfaces. No authorized accounts to display.`}
+        description={`${contractName} has no access control model that Role Manager can manage. No authorized accounts to display.`}
         icon={Shield}
       />
     </div>

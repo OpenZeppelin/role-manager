@@ -14,6 +14,7 @@ import type { AccessControlCapabilities } from '@openzeppelin/ui-types';
 
 import type { RoleManagerRuntime } from '@/core/runtimeAdapter';
 
+import { getAdapterContractType } from '../constants';
 import { queryKeys } from './queryKeys';
 import { useAccessControlService } from './useAccessControlService';
 
@@ -31,7 +32,7 @@ export interface UseContractCapabilitiesReturn {
   error: Error | null;
   /** Function to manually refetch capabilities */
   refetch: () => Promise<void>;
-  /** Whether the contract is supported (has AccessControl OR Ownable) */
+  /** Whether the contract is supported. Same answer as `isContractSupported(capabilities)`. */
   isSupported: boolean;
 }
 
@@ -97,11 +98,8 @@ export function useContractCapabilities(
     retry: false,
   });
 
-  // Compute isSupported based on capabilities
-  const isSupported = useMemo(() => {
-    if (!capabilities) return false;
-    return capabilities.hasAccessControl || capabilities.hasOwnable;
-  }, [capabilities]);
+  // One definition of "supported" for the dialog and the pages
+  const isSupported = useMemo(() => isContractSupported(capabilities), [capabilities]);
 
   // Wrap refetch to return void
   const refetch = async (): Promise<void> => {
@@ -119,13 +117,27 @@ export function useContractCapabilities(
 }
 
 /**
- * Helper function to validate if capabilities indicate a supported contract.
- * Can be used outside of React components for validation logic.
+ * Whether Role Manager accepts the contract.
+ *
+ * True when the adapter reports an access model the app understands (AccessControl, Ownable or
+ * a single admin), or names the contract kind through `labels.contractType`. The label clause
+ * admits a contract kind the adapter recognises that has nothing to manage; ui-types requires
+ * adapters to set that label only for contract kinds they support.
+ *
+ * Reads the capabilities only, never the ecosystem, network or address. The type
+ * badge row uses the same four tests, so a supported contract always has a type badge.
  *
  * @param capabilities - The capabilities to check
- * @returns true if contract has AccessControl OR Ownable
+ * @returns true if the contract is supported; always a boolean
  */
-export function isContractSupported(capabilities: AccessControlCapabilities | null): boolean {
+export function isContractSupported(
+  capabilities: AccessControlCapabilities | null | undefined
+): boolean {
   if (!capabilities) return false;
-  return capabilities.hasAccessControl || capabilities.hasOwnable;
+  return (
+    Boolean(capabilities.hasAccessControl) ||
+    Boolean(capabilities.hasOwnable) ||
+    capabilities.hasSingleAdmin === true ||
+    getAdapterContractType(capabilities) !== null
+  );
 }

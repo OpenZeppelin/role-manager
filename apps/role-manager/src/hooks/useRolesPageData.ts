@@ -31,14 +31,26 @@ import type {
 } from '@openzeppelin/ui-types';
 
 import {
-  ADMIN_ROLE_DESCRIPTION,
   ADMIN_ROLE_ID,
-  ADMIN_ROLE_NAME,
+  ADMIN_UNREADABLE_MESSAGE,
   OWNER_ROLE_DESCRIPTION,
   OWNER_ROLE_ID,
   OWNER_ROLE_NAME,
 } from '../constants';
 import type { RoleIdentifier, RoleWithDescription } from '../types/roles';
+import {
+  buildAdminRole,
+  deriveNoAdminState,
+  getAccessModel,
+  hasAdminRole,
+  type AccessModel,
+} from '../utils/admin-role';
+import {
+  getAdminTransferAction,
+  getAdminTransferMode,
+  NO_ADMIN_TRANSFER,
+  type AdminTransferView,
+} from '../utils/admin-transfer';
 import { getRoleName, isRoleDisplayHash } from '../utils/role-name';
 import { useBlockPollInterval } from './useBlockPollInterval';
 import { useContractCapabilities } from './useContractCapabilities';
@@ -72,6 +84,10 @@ export interface UseRolesPageDataReturn {
   capabilities: AccessControlCapabilities | null;
   /** Whether contract is supported */
   isSupported: boolean;
+  /** How the page presents the contract; null when no contract or capabilities not loaded */
+  accessModel: AccessModel | null;
+  /** Render the no-admin state instead of the list/detail layout */
+  showNoAdminState: boolean;
 
   /** Loading states */
   isLoading: boolean;
@@ -153,6 +169,12 @@ export interface UseRolesPageDataReturn {
    * Feature 016: Function to manually refetch admin info
    */
   refetchAdminInfo: () => Promise<void>;
+
+  /**
+   * Transfer mode and the Transfer Admin action state for the admin role. The only
+   * derivation of both; the row, the role panel and the dialog receive it by props.
+   */
+  adminTransfer: AdminTransferView;
 }
 
 // =============================================================================
@@ -240,14 +262,24 @@ export function useRolesPageData(): UseRolesPageDataReturn {
   } = useContractOwnership(runtime, contractAddress, isContractRegistered, hasOwnableCapability);
 
   // Feature 016: Admin info fetching (T013)
-  // Only fetch when contract has two-step admin capability
+  // Fetch when the contract has a two-step admin or a single admin
   const hasTwoStepAdmin = capabilities?.hasTwoStepAdmin ?? false;
+  const hasSingleAdmin = capabilities?.hasSingleAdmin === true;
   const {
     adminInfo,
     isLoading: isAdminLoading,
+    isPending: isAdminPending,
     isFetching: isAdminFetching,
+    hasError: hasAdminError,
+    canRetry: canRetryAdmin,
+    errorMessage: adminErrorMessage,
     refetch: refetchAdminInfo,
-  } = useContractAdminInfo(runtime, contractAddress, isContractRegistered, hasTwoStepAdmin);
+  } = useContractAdminInfo(
+    runtime,
+    contractAddress,
+    isContractRegistered,
+    hasAdminRole(capabilities)
+  );
 
   // Custom descriptions
   const { descriptions: customDescriptions, updateDescription } =
@@ -258,8 +290,9 @@ export function useRolesPageData(): UseRolesPageDataReturn {
 
   // Current block for expiration countdown (poll when pending transfer exists)
   // Feature 016: Also poll when admin pending transfer exists
+  // Admin pending state exists only for two-step admin contracts
   const hasPendingOwnershipTransfer = ownership?.state === 'pending';
-  const hasPendingAdminTransfer = adminInfo?.state === 'pending';
+  const hasPendingAdminTransfer = hasTwoStepAdmin && adminInfo?.state === 'pending';
   const hasPendingTransfer = hasPendingOwnershipTransfer || hasPendingAdminTransfer;
 
   // Chain-agnostic poll interval derived from calibrated block/ledger time
@@ -277,12 +310,15 @@ export function useRolesPageData(): UseRolesPageDataReturn {
     'ownership',
     { enabled: hasOwnableCapability }
   );
-  const { metadata: adminExpirationMetadata } = useExpirationMetadata(
-    runtime,
-    contractAddress,
-    'admin',
-    { enabled: hasTwoStepAdmin }
-  );
+  // A one-step admin also needs the mode, to rule out a contradiction
+  const adminTransferMode = getAdminTransferMode(capabilities);
+  const {
+    metadata: adminExpirationMetadata,
+    isLoading: isAdminExpirationLoading,
+    error: adminExpirationError,
+  } = useExpirationMetadata(runtime, contractAddress, 'admin', {
+    enabled: hasTwoStepAdmin || adminTransferMode === 'one-step',
+  });
 
   // =============================================================================
   // Computed Values
@@ -309,39 +345,14 @@ export function useRolesPageData(): UseRolesPageDataReturn {
   }, [capabilities?.hasOwnable, hasOwner, ownership?.owner, customDescriptions]);
 
   // Feature 016: Admin role synthesis (T014)
-  // Synthesize Admin role from adminInfo when contract has two-step admin capability
-  const adminRole = useMemo((): RoleWithDescription | null => {
-    // FR-001b: If capability is not available, don't display Admin role
-    if (!hasTwoStepAdmin) {
-      return null;
-    }
-
-    // FR-001c: Handle null adminInfo gracefully - don't display Admin role
-    if (!adminInfo) {
-      return null;
-    }
-
-    // Handle renounced state - show role with no admin if state is 'renounced'
-    // For active/pending/expired states, show the admin if present
-    const adminAddress = adminInfo.admin;
-
-    // If no admin (renounced), still show the role but with empty members
-    // Edge Case: "No Admin (Renounced)" - shows role with "No Admin (Renounced)" status
-    const members = adminAddress ? [adminAddress] : [];
-
-    const customDescription = customDescriptions[ADMIN_ROLE_ID];
-
-    return {
-      roleId: ADMIN_ROLE_ID,
-      roleName: ADMIN_ROLE_NAME,
-      description: customDescription ?? ADMIN_ROLE_DESCRIPTION,
-      isCustomDescription: !!customDescription,
-      members,
-      isOwnerRole: false,
-      isAdminRole: true,
-      isHashDisplay: false,
-    };
-  }, [hasTwoStepAdmin, adminInfo, customDescriptions]);
+  // One admin role for two-step and single admins; name and description from the
+  // adapter's labels with app fallbacks; user's custom description wins
+  const customAdminDescription = customDescriptions[ADMIN_ROLE_ID];
+  const adminRole = useMemo(
+    (): RoleWithDescription | null =>
+      buildAdminRole({ capabilities, adminInfo, customDescription: customAdminDescription }),
+    [capabilities, adminInfo, customAdminDescription]
+  );
 
   // Transform adapter roles with description priority resolution (T022)
   // Note: RoleAssignment from adapter has { role: { id, label? }, members: string[] }
@@ -416,6 +427,38 @@ export function useRolesPageData(): UseRolesPageDataReturn {
   // Get connected wallet address from wallet state (spec 013)
   const { address: connectedAddress } = useDerivedAccountStatus();
 
+  // The one derivation of the Transfer Admin action, from the same admin read the
+  // page renders. Without an admin role there is no row to put the action on, so the admin
+  // address is withheld even if the shared query cache holds one.
+  const adminRoleExists = hasAdminRole(capabilities);
+  const transferAdminAddress = adminRoleExists ? (adminInfo?.admin ?? null) : null;
+  const transferAdminAddressKind = adminRoleExists ? adminInfo?.adminAddressKind : undefined;
+  const adminExpirationMode = adminExpirationMetadata?.mode;
+  const hasAdminExpirationError = adminExpirationError !== null;
+  const adminTransfer = useMemo(
+    (): AdminTransferView => ({
+      mode: adminTransferMode,
+      action: getAdminTransferAction({
+        mode: adminTransferMode,
+        adminAddress: transferAdminAddress,
+        adminAddressKind: transferAdminAddressKind,
+        connectedAddress,
+        expirationMode: adminExpirationMode,
+        isExpirationLoading: isAdminExpirationLoading,
+        hasExpirationError: hasAdminExpirationError,
+      }),
+    }),
+    [
+      adminTransferMode,
+      transferAdminAddress,
+      transferAdminAddressKind,
+      connectedAddress,
+      adminExpirationMode,
+      isAdminExpirationLoading,
+      hasAdminExpirationError,
+    ]
+  );
+
   // Compute connected role IDs
   const connectedRoleIds = useMemo((): string[] => {
     if (!connectedAddress) return [];
@@ -444,17 +487,50 @@ export function useRolesPageData(): UseRolesPageDataReturn {
   const isWaitingForRegistration = !!selectedContract && !isContractRegistered;
 
   // Feature 016: Include admin loading state
+  // For a single admin use isPending, so the render in which the query is enabled
+  // but not started shows loading, not an empty page or the no-admin state
   const isLoading =
     isWaitingForRegistration ||
     isCapabilitiesLoading ||
     isRolesLoading ||
     isOwnershipLoading ||
-    isAdminLoading;
+    isAdminLoading ||
+    (hasSingleAdmin && isAdminPending);
   // T051: isRefreshing is true when we have data but are fetching in the background
   const isRefreshing = !isLoading && (isRolesFetching || isOwnershipFetching || isAdminFetching);
-  const hasError = !!capabilitiesError || hasRolesError;
-  const errorMessage = rolesErrorMessage ?? capabilitiesError?.message ?? null;
-  const canRetry = canRetryRoles || !!capabilitiesError;
+
+  // For a single admin, a failed or unreadable admin read is a page error.
+  // Two-step contracts keep today's silent hide of the admin role.
+  const isAdminUnreadable =
+    hasSingleAdmin && !isAdminPending && !hasAdminError && adminInfo === null;
+  const singleAdminError = hasSingleAdmin && (hasAdminError || isAdminUnreadable);
+  const singleAdminErrorMessage = !singleAdminError
+    ? null
+    : hasAdminError
+      ? adminErrorMessage
+      : ADMIN_UNREADABLE_MESSAGE;
+
+  const hasError = !!capabilitiesError || hasRolesError || singleAdminError;
+  const errorMessage =
+    rolesErrorMessage ?? singleAdminErrorMessage ?? capabilitiesError?.message ?? null;
+  const canRetry =
+    canRetryRoles ||
+    !!capabilitiesError ||
+    (singleAdminError && (isAdminUnreadable || canRetryAdmin));
+
+  // Access model and the no-admin state. Never while anything is loading
+  // or failed, so a pending or failing read cannot read as "no admin".
+  const accessModel = getAccessModel(capabilities);
+  const showNoAdminState =
+    !isLoading &&
+    !hasError &&
+    deriveNoAdminState({
+      isSupported,
+      accessModel,
+      adminInfo,
+      isAdminPending: hasSingleAdmin && isAdminPending,
+      hasAdminError: singleAdminError,
+    });
 
   // =============================================================================
   // Actions
@@ -515,6 +591,8 @@ export function useRolesPageData(): UseRolesPageDataReturn {
       hasContractSelected: false,
       capabilities: null,
       isSupported: false,
+      accessModel: null,
+      showNoAdminState: false,
       isLoading: false,
       isCapabilitiesLoading: false,
       isRolesLoading: false,
@@ -541,12 +619,15 @@ export function useRolesPageData(): UseRolesPageDataReturn {
       pendingAdminTransfer: null,
       adminState: null,
       refetchAdminInfo: async () => {},
+      adminTransfer: NO_ADMIN_TRANSFER,
     };
   }
 
   // Feature 016: Extract admin-related info
-  const pendingAdminTransfer = adminInfo?.pendingTransfer ?? null;
-  const adminState = adminInfo?.state ?? null;
+  // Pending admin state only for two-step admin contracts, so a one-step admin
+  // never shows a pending transfer or an Accept action, whatever the adapter returns
+  const pendingAdminTransfer = hasTwoStepAdmin ? (adminInfo?.pendingTransfer ?? null) : null;
+  const adminState = hasTwoStepAdmin ? (adminInfo?.state ?? null) : null;
 
   return {
     roles,
@@ -556,6 +637,8 @@ export function useRolesPageData(): UseRolesPageDataReturn {
     hasContractSelected: true,
     capabilities,
     isSupported,
+    accessModel,
+    showNoAdminState,
     isLoading,
     isCapabilitiesLoading,
     isRolesLoading,
@@ -582,5 +665,6 @@ export function useRolesPageData(): UseRolesPageDataReturn {
     pendingAdminTransfer,
     adminState,
     refetchAdminInfo: refetchAdminInfoCallback,
+    adminTransfer,
   };
 }

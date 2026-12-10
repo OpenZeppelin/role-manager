@@ -49,6 +49,7 @@ import {
   SecurityNotice,
 } from '../components/Roles';
 import type { AccountData } from '../components/Roles/RoleDetails';
+import { NoAdminState } from '../components/Shared/NoAdminState';
 import { PageEmptyState } from '../components/Shared/PageEmptyState';
 import { PageHeader } from '../components/Shared/PageHeader';
 import { TypeToConfirmDialog } from '../components/Shared/TypeToConfirmDialog';
@@ -61,6 +62,7 @@ import {
 import { useRenounceDialog, type RenounceType } from '../hooks/useRenounceDialog';
 import { useSelectedContract } from '../hooks/useSelectedContract';
 import type { AdminDelayInfo } from '../types/admin';
+import { resolveAdminRoleText } from '../utils/admin-role';
 import { createGetAccountUrl } from '../utils/explorer-urls';
 
 export function Roles() {
@@ -76,9 +78,11 @@ export function Roles() {
     selectedRole,
     hasContractSelected,
     capabilities, // Feature 015: for hasTwoStepOwnable
+    accessModel,
     isLoading,
     isRefreshing, // T051: Subtle refresh loading state
     isSupported,
+    showNoAdminState, // Supported contract with nothing to manage
     hasError,
     errorMessage,
     canRetry,
@@ -97,6 +101,7 @@ export function Roles() {
     // Feature 016: Admin-related data
     adminInfo,
     pendingAdminTransfer,
+    adminTransfer, // Transfer mode and action state, derived once
     adminState,
   } = useRolesPageData();
 
@@ -116,6 +121,13 @@ export function Roles() {
       }
     }
   }, [roleFromUrl, roles, setSelectedRoleId, setSearchParams]);
+
+  // A contract whose only access model is a single admin: its one role is named and described
+  // by the adapter, so the page offers no Edit and the notice speaks of the admin, not an owner.
+  const singleAdminText = useMemo(
+    () => (accessModel === 'single-admin' ? resolveAdminRoleText(capabilities) : null),
+    [accessModel, capabilities]
+  );
 
   // Phase 6: Edit dialog state
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -138,6 +150,25 @@ export function Roles() {
 
   // Spec 016 (T027): Transfer Admin dialog state
   const [isTransferAdminDialogOpen, setIsTransferAdminDialogOpen] = useState(false);
+  // The dialog has a flow to run for these two modes only
+  const runnableAdminTransferMode =
+    adminTransfer.mode === 'two-step' || adminTransfer.mode === 'one-step'
+      ? adminTransfer.mode
+      : null;
+  const canRunAdminTransfer = runnableAdminTransferMode !== null;
+  // The dialog's mode is pinned when it opens (handleTransferAdmin), so an open dialog never
+  // swaps one form for the other. Its content stays mounted for its closing render and exit
+  // animation, and keeps the pinned form while it closes.
+  const [transferAdminDialogMode, setTransferAdminDialogMode] = useState<'two-step' | 'one-step'>(
+    'two-step'
+  );
+  // The contract's mode no longer being the pinned one ends the visit: a form for one mode must
+  // not front a transfer of the other, and a mode that is not runnable has no form at all. The
+  // update runs during render, so no commit shows the dialog open with a stale mode, and clearing
+  // the flag keeps the dialog from reopening by itself later.
+  if (isTransferAdminDialogOpen && runnableAdminTransferMode !== transferAdminDialogMode) {
+    setIsTransferAdminDialogOpen(false);
+  }
 
   // Spec 016 (T037): Accept Admin Transfer dialog state
   const [isAcceptAdminTransferDialogOpen, setIsAcceptAdminTransferDialogOpen] = useState(false);
@@ -228,8 +259,10 @@ export function Roles() {
 
   // Spec 016 (T028): Open transfer admin dialog
   const handleTransferAdmin = useCallback(() => {
+    if (runnableAdminTransferMode === null) return;
+    setTransferAdminDialogMode(runnableAdminTransferMode);
     setIsTransferAdminDialogOpen(true);
-  }, []);
+  }, [runnableAdminTransferMode]);
 
   // Spec 016 (T038): Open accept admin transfer dialog
   const handleAcceptAdminTransfer = useCallback(() => {
@@ -362,6 +395,30 @@ export function Roles() {
     return <RolesEmptyState contractName={contractLabel} />;
   }
 
+  // No admin; the app's sentence, then the adapter's notes. No role list,
+  // no identifiers table, no security notice, no action.
+  if (showNoAdminState) {
+    return (
+      <div className="space-y-6 p-6">
+        <PageHeader
+          title="Roles"
+          subtitle={
+            <span>
+              Roles for <span className="font-semibold">{contractLabel}</span>
+              {networkName && (
+                <>
+                  {' '}
+                  on <span className="font-medium">{networkName}</span>
+                </>
+              )}
+            </span>
+          }
+        />
+        <NoAdminState notes={capabilities?.notes} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 p-6">
       {/* Header */}
@@ -417,7 +474,7 @@ export function Roles() {
                 role={selectedRole}
                 accounts={selectedRoleAccounts}
                 isConnected={connectedRoleIds.includes(selectedRole.roleId)}
-                onEdit={handleOpenEditDialog}
+                onEdit={singleAdminText ? undefined : handleOpenEditDialog}
                 onAssign={handleAssignRole}
                 onRevoke={handleRevokeRole}
                 onTransferOwnership={handleTransferOwnership}
@@ -434,7 +491,10 @@ export function Roles() {
                 ownershipExpirationMetadata={ownershipExpirationMetadata}
                 adminExpirationMetadata={adminExpirationMetadata}
                 // Feature 016: Admin-related props
-                onTransferAdmin={handleTransferAdmin}
+                // The handler exists only for a mode
+                // the dialog can run. Whether the row offers it is adminTransfer.action.
+                onTransferAdmin={canRunAdminTransfer ? handleTransferAdmin : undefined}
+                adminTransfer={adminTransfer}
                 pendingAdminTransfer={pendingAdminTransfer}
                 adminState={adminState}
                 pendingAdminRecipientUrl={
@@ -472,7 +532,14 @@ export function Roles() {
       {roleIdentifiers.length > 0 && <RoleIdentifiersTable identifiers={roleIdentifiers} />}
 
       {/* Security Notice */}
-      <SecurityNotice />
+      <SecurityNotice
+        singleAdmin={
+          singleAdminText
+            ? { name: singleAdminText.name, description: singleAdminText.description }
+            : undefined
+        }
+        hasOwnable={capabilities?.hasOwnable === true}
+      />
 
       {/* Phase 6: Edit Role Dialog */}
       <EditRoleDialog
@@ -538,10 +605,17 @@ export function Roles() {
         const hasPendingAdminTransferFlag = !!(pendingAdminTransfer && adminState === 'pending');
         return (
           <TransferAdminDialog
-            open={isTransferAdminDialogOpen}
+            // Open only while the contract's mode is the one pinned at open, so the two-step
+            // dialog cannot front a transfer the contract would run at once
+            open={
+              isTransferAdminDialogOpen && runnableAdminTransferMode === transferAdminDialogMode
+            }
             onOpenChange={setIsTransferAdminDialogOpen}
             currentAdmin={currentAdmin}
             hasPendingAdminTransfer={hasPendingAdminTransferFlag}
+            transferMode={transferAdminDialogMode}
+            transferAction={adminTransfer.action}
+            adminName={resolveAdminRoleText(capabilities).name}
           />
         );
       })()}

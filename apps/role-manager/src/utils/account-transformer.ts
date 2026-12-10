@@ -9,13 +9,14 @@
  */
 import type { OwnershipInfo } from '@openzeppelin/ui-types';
 
-import { OWNER_ROLE_ID, OWNER_ROLE_NAME } from '../constants';
+import { ADMIN_ROLE_ID, OWNER_ROLE_ID, OWNER_ROLE_NAME } from '../constants';
 import type {
   AccountsFilterState,
   AuthorizedAccountView,
   EnrichedRoleAssignment,
   RoleBadgeInfo,
 } from '../types/authorized-accounts';
+import type { AdminAccountEntry } from './admin-role';
 import { getRoleName } from './role-name';
 
 // =============================================================================
@@ -44,6 +45,8 @@ interface AccountBuildData {
  *
  * @param enrichedRoles - Role assignments from getCurrentRolesEnriched() or getCurrentRoles()
  * @param ownership - Ownership info from getOwnership(), or null if not available
+ * @param admin - The single admin (from getSingleAdminAccount), merged like the
+ *   owner. Omitted or null gives exactly the two-argument result.
  * @returns Array of AuthorizedAccountView sorted by dateAdded (newest first)
  *
  * @example
@@ -54,7 +57,8 @@ interface AccountBuildData {
  */
 export function transformRolesToAccounts(
   enrichedRoles: EnrichedRoleAssignment[],
-  ownership: OwnershipInfo | null
+  ownership: OwnershipInfo | null,
+  admin?: AdminAccountEntry | null
 ): AuthorizedAccountView[] {
   // Map: normalized (lowercase) address -> account build data (preserves original case)
   const accountMap = new Map<string, AccountBuildData>();
@@ -110,6 +114,25 @@ export function transformRolesToAccounts(
       accountMap.set(ownerKey, {
         originalAddress: ownership.owner, // Preserve original case
         roles: [ownerRole],
+        earliestDate: null,
+      });
+    }
+  }
+
+  // Add the single admin like the owner, once, keeping the address case
+  if (admin) {
+    const adminKey = admin.address.toLowerCase();
+    const adminRole: RoleBadgeInfo = { id: ADMIN_ROLE_ID, name: admin.roleName };
+    const existing = accountMap.get(adminKey);
+
+    if (existing) {
+      if (!existing.roles.some((role) => role.id === ADMIN_ROLE_ID)) {
+        existing.roles.push(adminRole);
+      }
+    } else {
+      accountMap.set(adminKey, {
+        originalAddress: admin.address,
+        roles: [adminRole],
         earliestDate: null,
       });
     }

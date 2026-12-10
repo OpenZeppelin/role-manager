@@ -3,6 +3,8 @@
  */
 
 export * from './account-transformer';
+export * from './admin-role';
+export * from './admin-transfer';
 export * from './date';
 export * from './deduplication';
 export * from './errors';

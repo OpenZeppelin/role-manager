@@ -8,6 +8,7 @@
  */
 
 import { Crown, Shield } from 'lucide-react';
+import { useId } from 'react';
 
 import { Button } from '@openzeppelin/ui-components';
 import { cn } from '@openzeppelin/ui-utils';
@@ -30,6 +31,11 @@ export interface TransferRoleButtonProps {
   onClick: () => void;
   /** Whether the button is disabled */
   disabled?: boolean;
+  /**
+   * Why the button is disabled. Rendered as visible text and linked with aria-describedby,
+   * so it needs no hover or focus. Ignored unless disabled.
+   */
+  disabledReason?: string;
   /** Button size variant */
   size?: 'sm' | 'default' | 'lg';
   /** Additional CSS classes */
@@ -79,13 +85,16 @@ export function TransferRoleButton({
   roleLabel,
   onClick,
   disabled = false,
+  disabledReason,
   size = 'sm',
   className,
 }: TransferRoleButtonProps) {
   const Icon = ROLE_ICONS[roleType] ?? Crown;
   const label = roleLabel || DEFAULT_LABELS[roleType] || 'Role';
+  const reasonId = useId();
+  const reason = disabled && disabledReason ? disabledReason : undefined;
 
-  return (
+  const button = (
     <Button
       size={size}
       variant="outline"
@@ -97,9 +106,22 @@ export function TransferRoleButton({
         className
       )}
       aria-label={`Transfer ${label}`}
+      aria-describedby={reason ? reasonId : undefined}
     >
       <Icon className={cn('mr-1', size === 'sm' ? 'h-3 w-3' : 'h-4 w-4')} />
       Transfer {label}
     </Button>
+  );
+
+  // Without a reason the markup stays the single button it always was
+  if (!reason) return button;
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      {button}
+      <p id={reasonId} className="max-w-[16rem] text-right text-xs text-muted-foreground">
+        {reason}
+      </p>
+    </div>
   );
 }

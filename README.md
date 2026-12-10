@@ -80,42 +80,47 @@ Role Manager supports smart contracts across three blockchain ecosystems via ded
 
 ## Contract Types & Features
 
-The application detects OpenZeppelin contract standards via ABI analysis and adapts its UI and available operations accordingly. Contracts can implement multiple standards simultaneously (e.g., AccessControl + AccessControlEnumerable).
+The application detects OpenZeppelin contract standards via ABI analysis and adapts its UI and available operations accordingly. Contracts can implement multiple standards simultaneously (e.g., AccessControl + AccessControlEnumerable). An adapter can also report a contract that follows neither standard: one with a single admin, or one with no admin at all. The app shows the type name, feature badges and admin name the adapter supplies.
 
 ### Contract Types
 
-| Standard          | Description                                                            |
-| ----------------- | ---------------------------------------------------------------------- |
-| **Ownable**       | Single-owner access control pattern                                    |
-| **AccessControl** | Role-based access control with granular permissions for multiple roles |
+| Standard          | Description                                                                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Ownable**       | Single-owner access control pattern                                                                        |
+| **AccessControl** | Role-based access control with granular permissions for multiple roles                                     |
+| **Single Admin**  | One admin address outside the OpenZeppelin standards, as the adapter reports it                            |
+| **No Admin**      | A contract the adapter names that has no admin. It can be added and viewed, and there is nothing to manage |
 
 ### Contract Features
 
 These features layer on top of the core contract types to provide additional capabilities.
 
-| Feature                | Standard                       | Description                                                                                                          |
-| ---------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| **Two-Step Ownership** | Ownable2Step                   | Ownership transfers require the new owner to explicitly accept, preventing accidental transfers to wrong addresses   |
-| **Two-Step Admin**     | AccessControlDefaultAdminRules | Admin transfers require acceptance after a configurable delay, adding a safety window before the change takes effect |
-| **Enumerable Roles**   | AccessControlEnumerable        | Roles and their members can be enumerated on-chain                                                                   |
-| **History**            | —                              | On-chain history of role changes is available via an indexer                                                         |
+| Feature                     | Standard                       | Description                                                                                                          |
+| --------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| **Two-Step Ownership**      | Ownable2Step                   | Ownership transfers require the new owner to explicitly accept, preventing accidental transfers to wrong addresses   |
+| **Two-Step Admin**          | AccessControlDefaultAdminRules | Admin transfers require acceptance after a configurable delay, adding a safety window before the change takes effect |
+| **Enumerable Roles**        | AccessControlEnumerable        | Roles and their members can be enumerated on-chain                                                                   |
+| **History**                 | —                              | On-chain history of role changes is available via an indexer                                                         |
+| **One-Step Admin Transfer** | Single Admin                   | The admin changes in one transaction, with no accept step. The app requires an acknowledgment of the new address     |
 
 ### Supported Operations
 
-| Operation             | Ownable | AccessControl | Notes                                                         |
-| --------------------- | :-----: | :-----------: | ------------------------------------------------------------- |
-| Grant Role            |         |       ✓       | Assign a role to an account                                   |
-| Revoke Role           |         |       ✓       | Remove a role from an account                                 |
-| Renounce Role         |         |       ✓       | Self-revoke a role                                            |
-| Transfer Ownership    |    ✓    |               | Two-step when Ownable2Step is detected                        |
-| Accept Ownership      |    ✓    |               | Ownable2Step only                                             |
-| Renounce Ownership    |    ✓    |               | Permanently removes the owner                                 |
-| Transfer Admin        |         |       ✓       | AccessControlDefaultAdminRules only, with configurable delay  |
-| Accept Admin Transfer |         |       ✓       | AccessControlDefaultAdminRules only                           |
-| Cancel Admin Transfer |         |       ✓       | AccessControlDefaultAdminRules only                           |
-| Change Admin Delay    |         |       ✓       | AccessControlDefaultAdminRules only, change is itself delayed |
-| Rollback Admin Delay  |         |       ✓       | AccessControlDefaultAdminRules only                           |
-| Export Snapshot       |    ✓    |       ✓       | Download contract access control state as JSON                |
+| Operation             | Ownable | AccessControl | Single Admin | Notes                                                                                                                           |
+| --------------------- | :-----: | :-----------: | :----------: | ------------------------------------------------------------------------------------------------------------------------------- |
+| Grant Role            |         |       ✓       |              | Assign a role to an account                                                                                                     |
+| Revoke Role           |         |       ✓       |              | Remove a role from an account                                                                                                   |
+| Renounce Role         |         |       ✓       |              | Self-revoke a role                                                                                                              |
+| Transfer Ownership    |    ✓    |               |              | Two-step when Ownable2Step is detected                                                                                          |
+| Accept Ownership      |    ✓    |               |              | Ownable2Step only                                                                                                               |
+| Renounce Ownership    |    ✓    |               |              | Permanently removes the owner                                                                                                   |
+| Transfer Admin        |         |       ✓       |      ✓       | AccessControl: AccessControlDefaultAdminRules only, with configurable delay. Single Admin: one step, immediate and irreversible |
+| Accept Admin Transfer |         |       ✓       |              | AccessControlDefaultAdminRules only                                                                                             |
+| Cancel Admin Transfer |         |       ✓       |              | AccessControlDefaultAdminRules only                                                                                             |
+| Change Admin Delay    |         |       ✓       |              | AccessControlDefaultAdminRules only, change is itself delayed                                                                   |
+| Rollback Admin Delay  |         |       ✓       |              | AccessControlDefaultAdminRules only                                                                                             |
+| Export Snapshot       |    ✓    |       ✓       |      ✓       | Download contract access control state as JSON                                                                                  |
+
+A single-admin contract offers Transfer Admin only when its adapter reports a one-step admin transfer. See [docs/ADMIN_TRANSFER.md](docs/ADMIN_TRANSFER.md) for what the user sees, the safety rules, and what an adapter must report.
 
 ## Monorepo Structure
 

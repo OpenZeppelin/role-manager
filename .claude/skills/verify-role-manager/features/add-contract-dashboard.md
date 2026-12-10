@@ -33,13 +33,13 @@ Preconditions:
 Run `verify.sh drive add-contract` (or `prove <mode> add-contract`). Default mock: `ac`. The second
 contract is always `ownable`.
 
-- **Network.** Open `/`. In the sidebar network combobox, choose menuitem `Sepolia testnet` (exact)
+- **Network.** Open `/`. In the sidebar network combobox, choose `Sepolia testnet` (exact)
   unless it already reads "Sepolia", and wait for it to stay on Sepolia.
 - **Empty Dashboard.** The main region shows heading `No Contract Selected`.
 - **Open dialog (empty state).** Choose `Add Contract` in the main region. Dialog `Add Contract` opens.
 - **Pick ecosystem.** Open combobox `Blockchain` and choose menuitem `Ethereum (EVM)`. The combobox
   reads `Ethereum (EVM)`.
-- **Pick network.** Open the second combobox and choose menuitem `Sepolia testnet` (exact). Textboxes
+- **Pick network.** Open the second combobox and choose `Sepolia testnet` (exact). Textboxes
   `Contract Name *`, `Contract Address *` and `Contract ABI (Optional)` appear.
 - **Fill.** Enter `Verify AccessControl` and `0x447b67C43347ae336cABe9d1C60A56dF82781e1E`. "Resolved
   account 0x447b...1e1E" appears and `Add` becomes enabled. Evidence: `NN-add-ac-filled`.

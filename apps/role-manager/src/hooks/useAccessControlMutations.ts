@@ -25,7 +25,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type {
+  AccessControlLabels,
   AccessControlService,
+  AdminInfo,
   ExecutionConfig,
   OperationResult,
   RoleAssignment,
@@ -35,6 +37,8 @@ import type {
 
 import type { RoleManagerRuntime } from '@/core/runtimeAdapter';
 
+import { ADMIN_UNREADABLE_MESSAGE } from '../constants/roles';
+import { getAccessModel } from '../utils/admin-role';
 import { invalidationMap, type MutationType } from './invalidationMap';
 import { queryKeys } from './queryKeys';
 import { useAccessControlService } from './useAccessControlService';
@@ -124,7 +128,8 @@ export interface AcceptOwnershipArgs {
 
 export interface TransferAdminRoleArgs {
   newAdmin: string;
-  expirationBlock: number;
+  /** Omitted for a one-step transfer. Two-step callers pass a number. */
+  expirationBlock?: number;
   executionConfig: ExecutionConfig;
   runtimeApiKey?: string;
 }
@@ -729,12 +734,24 @@ export interface AccessSnapshot {
     hasAccessControl: boolean;
     hasOwnable: boolean;
     hasEnumerableRoles?: boolean;
+    /** As the adapter reported it; absent when the adapter does not state it. */
+    hasSingleAdmin?: boolean;
+    /** As the adapter reported it; absent when the adapter does not state it. */
+    hasOneStepAdminTransfer?: boolean;
+    /** The adapter's display text, as given; absent when the adapter sends none. */
+    labels?: AccessControlLabels;
   };
   roles: SnapshotRole[];
   ownership: {
     owner: string | null;
     pendingOwner?: string | null;
   };
+  /**
+   * The admin as the adapter returned it (ui-types `AccessSnapshot.admin`). Present when the
+   * adapter reports a single admin, and as `{ admin: null }` for a contract it names that has
+   * nothing to manage. Absent for every other contract.
+   */
+  admin?: AdminInfo;
   /** Embedded aliases for self-contained round-trip import/export. */
   aliases?: SnapshotAlias[];
 }
@@ -856,6 +873,39 @@ export function useExportSnapshot(
         },
         ...(aliases?.length ? { aliases } : {}),
       };
+
+      // The single-admin capability fields are written exactly when the adapter states them,
+      // so a contract whose adapter does not gets the same file as before.
+      if (typeof capabilities.hasSingleAdmin === 'boolean') {
+        snapshot.capabilities.hasSingleAdmin = capabilities.hasSingleAdmin;
+      }
+      if (typeof capabilities.hasOneStepAdminTransfer === 'boolean') {
+        snapshot.capabilities.hasOneStepAdminTransfer = capabilities.hasOneStepAdminTransfer;
+      }
+      if (capabilities.labels) {
+        snapshot.capabilities.labels = capabilities.labels;
+      }
+
+      // A single-admin contract's file carries the admin, or the export fails.
+      // Decided by this export's own capabilities read; other contracts' files are unchanged.
+      if (capabilities.hasSingleAdmin === true) {
+        if (!service.getAdminInfo) {
+          throw new Error(ADMIN_UNREADABLE_MESSAGE);
+        }
+        const adminInfo = await service.getAdminInfo(contractAddress);
+        if (!adminInfo) {
+          throw new Error(ADMIN_UNREADABLE_MESSAGE);
+        }
+        snapshot.admin = {
+          admin: adminInfo.admin ?? null,
+          ...(adminInfo.state ? { state: adminInfo.state } : {}),
+          ...(adminInfo.adminAddressKind ? { adminAddressKind: adminInfo.adminAddressKind } : {}),
+        };
+      } else if (capabilities.hasSingleAdmin === false && getAccessModel(capabilities) === 'none') {
+        // The adapter says there is no single admin and reports no other access model: the file
+        // states "no admin" instead of leaving the question open. Nothing is read.
+        snapshot.admin = { admin: null };
+      }
 
       const filename = generateFilename(contractAddress, customFilename);
       downloadJson(snapshot, filename);

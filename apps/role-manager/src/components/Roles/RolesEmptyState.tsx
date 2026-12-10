@@ -6,7 +6,7 @@
  * Reuses the shared PageEmptyState component for consistency.
  *
  * Implements FR-021: Display empty state for unsupported contracts.
- * Message per US3.1: "This contract does not support role-based access control..."
+ * Copy is generic: the adapter decides which access models exist.
  */
 import { ShieldOff } from 'lucide-react';
 
@@ -28,16 +28,13 @@ export interface RolesEmptyStateProps {
  * Build the description message based on whether contract name is provided
  */
 function getDescription(contractName?: string): string {
-  if (contractName) {
-    return `${contractName} does not support role-based access control. This contract may not implement the AccessControl or Ownable interfaces.`;
-  }
-  return 'This contract does not support role-based access control. It may not implement the AccessControl or Ownable interfaces.';
+  return `${contractName || 'This contract'} has no access control model that Role Manager can manage.`;
 }
 
 /**
  * RolesEmptyState - Empty state for unsupported contracts
  *
- * Displayed when a contract doesn't implement AccessControl or Ownable interfaces.
+ * Displayed when the adapter reports no access control model the app can manage.
  * Reuses the shared PageEmptyState component for consistent styling.
  */
 export function RolesEmptyState({ contractName, className }: RolesEmptyStateProps) {

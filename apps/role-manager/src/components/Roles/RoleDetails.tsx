@@ -34,6 +34,7 @@ import { cn } from '@openzeppelin/ui-utils';
 import type { MutationPreviewData } from '../../hooks/useContractData';
 import type { AdminDelayInfo } from '../../types/admin';
 import type { RoleWithDescription } from '../../types/roles';
+import { isSameAddress, type AdminTransferView } from '../../utils/admin-transfer';
 import { AdminDelayPanel } from '../Admin/AdminDelayPanel';
 import { FadingOverlay, GhostAccountRow, GhostPendingTransfer } from '../Shared/MutationPreviews';
 import { RoleNameDisplay } from '../Shared/RoleNameDisplay';
@@ -117,6 +118,11 @@ export interface RoleDetailsProps {
   pendingAdminRecipientUrl?: string;
   /** Feature 016: Transfer admin action */
   onTransferAdmin?: () => void;
+  /**
+   * Transfer mode and action state for the admin role. Omitted: treated as
+   * { mode: 'two-step', action: { kind: 'legacy' } }.
+   */
+  adminTransfer?: AdminTransferView;
 
   // =============================================================================
   // Feature 017: Renounce Operations
@@ -181,6 +187,7 @@ export function RoleDetails({
   canAcceptAdminTransfer,
   pendingAdminRecipientUrl,
   onTransferAdmin,
+  adminTransfer,
   // Feature 017: Renounce props
   hasRenounceOwnership,
   onRenounceOwnership,
@@ -231,8 +238,20 @@ export function RoleDetails({
     previewType === 'transferOwnership' && role.isOwnerRole && !pendingTransfer;
 
   // Transfer admin: ghost pending transfer (only when no real pending exists)
+  // A ghost pending transfer exists in two-step mode only
+  const adminTransferMode = adminTransfer?.mode ?? 'two-step';
   const isTransferAdminPreview =
-    previewType === 'transferAdmin' && role.isAdminRole && !pendingAdminTransfer;
+    previewType === 'transferAdmin' &&
+    role.isAdminRole &&
+    !pendingAdminTransfer &&
+    adminTransferMode === 'two-step';
+
+  // A one-step transfer being confirmed marks the outgoing admin row, never a
+  // pending transfer. The row that already is the new admin gets no mark.
+  const isOneStepTransferAdminPreview =
+    previewType === 'transferAdmin' && role.isAdminRole && adminTransferMode === 'one-step';
+  const oneStepPreviewNewAdmin =
+    typeof previewArgs?.newAdmin === 'string' ? previewArgs.newAdmin : null;
 
   // Change admin delay: ghost pending delay (only when no real pending exists)
   const isChangeDelayPreview =
@@ -319,6 +338,9 @@ export function RoleDetails({
                   (removePreviewAddress !== null &&
                     account.address.toLowerCase() === removePreviewAddress) ||
                   (isRenounceOwnershipPreview && account.isCurrentUser);
+                const isBeingReplaced =
+                  isOneStepTransferAdminPreview &&
+                  !isSameAddress(account.address, oneStepPreviewNewAdmin);
 
                 return (
                   <div key={account.address} className="relative">
@@ -332,6 +354,7 @@ export function RoleDetails({
                       onRevoke={onRevoke ? () => onRevoke(account.address) : undefined}
                       onTransferOwnership={onTransferOwnership}
                       onTransferAdmin={onTransferAdmin}
+                      adminTransferAction={role.isAdminRole ? adminTransfer?.action : undefined}
                       hasRenounceOwnership={hasRenounceOwnership}
                       onRenounceOwnership={onRenounceOwnership}
                       hasRenounceRole={hasRenounceRole}
@@ -342,6 +365,7 @@ export function RoleDetails({
                       }
                     />
                     {isFading && <FadingOverlay />}
+                    {isBeingReplaced && <FadingOverlay variant="info" />}
                   </div>
                 );
               })

@@ -47,6 +47,12 @@ pnpm test:coverage
 | ------- | --------------------------------------------------------- | ------------------------------------------ |
 | Storage | IndexedDB persistence layer for contracts and preferences | [Storage Docs](src/core/storage/README.md) |
 
+### Feature Guides
+
+| Feature                 | Description                                                           | Documentation                                        |
+| ----------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
+| One-step admin transfer | Immediate, irreversible admin transfer with a required acknowledgment | [Admin Transfer Guide](../../docs/ADMIN_TRANSFER.md) |
+
 ## Project Structure
 
 ```text
@@ -95,6 +101,9 @@ input (search text, date bounds) is reported only as `set` / `cleared`.
 | `admin_delay_change_rolled_back` | `network_id`, `ecosystem`                                              | `useRollbackAdminDelayDialog` on tx success                             |
 | `snapshot_exported`              | `format` (`json`), `network_id`, `ecosystem`                           | `useDashboardData` when the snapshot download succeeds                  |
 | `filter_applied`                 | `page`, `filter_type`, `filter_value`, `network_id`, `ecosystem`       | `useFilterAnalytics` on the Role Changes and Authorized Accounts pages  |
+
+`admin_transfer_initiated` for a one-step admin transfer is sent when the transaction is submitted,
+before the app has confirmed the new admin. No separate "completed" event exists.
 
 `filter_applied` details: `page` is `Role Changes` or `Authorized Accounts`; `filter_type` is the filter
 state key (`actionFilter`, `statusFilter`, `roleFilter`, `searchQuery`, `timestampFrom`, `timestampTo`);

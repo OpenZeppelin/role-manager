@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDerivedAccountStatus } from '@openzeppelin/ui-react';
 import type { AccessControlCapabilities } from '@openzeppelin/ui-types';
 
+import { ADMIN_UNREADABLE_MESSAGE } from '../constants';
 import {
   DEFAULT_FILTER_STATE,
   type AccountsFilterState,
@@ -19,9 +20,16 @@ import {
   type RoleBadgeInfo,
 } from '../types/authorized-accounts';
 import { applyAccountsFilters, transformRolesToAccounts } from '../utils/account-transformer';
+import {
+  deriveNoAdminState,
+  getAccessModel,
+  getSingleAdminAccount,
+  hasNoEnumeratedRolesByDesign,
+  type AccessModel,
+} from '../utils/admin-role';
 import { buildFilterRolesFromBadges } from '../utils/filter-roles';
 import { useContractCapabilities } from './useContractCapabilities';
-import { useContractOwnership } from './useContractData';
+import { useContractAdminInfo, useContractOwnership } from './useContractData';
 import { useContractRolesEnriched } from './useContractRolesEnriched';
 import { useSelectedContract } from './useSelectedContract';
 
@@ -80,6 +88,12 @@ export interface UseAuthorizedAccountsPageDataReturn {
   capabilities: AccessControlCapabilities | null;
   /** Whether contract supports access control features */
   isSupported: boolean;
+  /** How the page presents the contract; null when no contract or capabilities not loaded */
+  accessModel: AccessModel | null;
+  /** Render the no-admin state instead of the table */
+  showNoAdminState: boolean;
+  /** Whether rows offer "Edit Roles" (hasAccessControl || hasOwnable) */
+  showRoleActions: boolean;
 
   // === Loading States ===
   /** Whether initial data fetch is in progress */
@@ -168,7 +182,11 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
     isSupported,
   } = useContractCapabilities(runtime, contractAddress, isContractRegistered);
 
+  // How the page presents the contract (from capabilities only)
+  const accessModel = getAccessModel(capabilities);
+
   // Enriched roles fetching
+  // No settle poll for single-admin and no-admin contracts (empty roles are final)
   const {
     roles: enrichedRoles,
     isLoading: isRolesLoading,
@@ -177,7 +195,9 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
     hasError: hasRolesError,
     canRetry: canRetryRoles,
     errorMessage: rolesErrorMessage,
-  } = useContractRolesEnriched(runtime, contractAddress, isContractRegistered);
+  } = useContractRolesEnriched(runtime, contractAddress, isContractRegistered, {
+    settleWhenEmpty: !hasNoEnumeratedRolesByDesign(accessModel),
+  });
 
   // Ownership fetching
   // Only fetch when contract has Ownable capability (prevents errors on AccessControl-only contracts)
@@ -189,14 +209,34 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
     refetch: refetchOwnership,
   } = useContractOwnership(runtime, contractAddress, isContractRegistered, hasOwnableCapability);
 
+  // The single admin, from the one shared admin query
+  const hasSingleAdmin = capabilities?.hasSingleAdmin === true;
+  const {
+    adminInfo,
+    isPending: isAdminPending,
+    isFetching: isAdminFetching,
+    hasError: hasAdminError,
+    canRetry: canRetryAdmin,
+    errorMessage: adminErrorMessage,
+    refetch: refetchAdminInfo,
+  } = useContractAdminInfo(runtime, contractAddress, isContractRegistered, hasSingleAdmin);
+
   // =============================================================================
   // Computed Values
   // =============================================================================
 
+  const showRoleActions = Boolean(capabilities?.hasAccessControl || capabilities?.hasOwnable);
+
+  // Merged like the owner; null unless hasSingleAdmin and there is an admin
+  const singleAdminAccount = useMemo(
+    () => getSingleAdminAccount(capabilities, adminInfo),
+    [capabilities, adminInfo]
+  );
+
   // Transform to account-centric view
   const allAccountsUnfiltered = useMemo(
-    () => transformRolesToAccounts(enrichedRoles, ownership),
-    [enrichedRoles, ownership]
+    () => transformRolesToAccounts(enrichedRoles, ownership, singleAdminAccount),
+    [enrichedRoles, ownership, singleAdminAccount]
   );
 
   // Extract available roles for filter dropdown
@@ -212,9 +252,15 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
       }
     }
 
+    // Only standard contracts get the synthetic Owner and Admin entries;
+    // otherwise the filter offers the accounts' own badges (the adapter's admin name)
+    if (accessModel !== 'standard') {
+      return Array.from(rolesMap.values());
+    }
+
     // Use shared utility to add synthetic roles at top and sort
     return buildFilterRolesFromBadges(Array.from(rolesMap.values()));
-  }, [allAccountsUnfiltered]);
+  }, [allAccountsUnfiltered, accessModel]);
 
   // Apply filters
   const allAccounts = useMemo(
@@ -255,21 +301,59 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
   // When contract is selected but not yet registered, queries are disabled
   // and their isLoading is false, but we're still "loading" from user perspective
   const isWaitingForRegistration = !!selectedContract && !isContractRegistered;
+  // Wait for the single admin (isPending covers the not-yet-started render)
   const isLoading =
-    isWaitingForRegistration || isCapabilitiesLoading || isRolesLoading || isOwnershipLoading;
-  const isRefreshing = !isLoading && (isRolesFetching || isOwnershipFetching);
-  const hasError = !!capabilitiesError || hasRolesError;
-  const errorMessage = rolesErrorMessage ?? capabilitiesError?.message ?? null;
-  const canRetry = canRetryRoles || !!capabilitiesError;
+    isWaitingForRegistration ||
+    isCapabilitiesLoading ||
+    isRolesLoading ||
+    isOwnershipLoading ||
+    (hasSingleAdmin && isAdminPending);
+  const isRefreshing =
+    !isLoading && (isRolesFetching || isOwnershipFetching || (hasSingleAdmin && isAdminFetching));
+
+  // A failed or unreadable single admin is a page error, never "no admin"
+  const isAdminUnreadable =
+    hasSingleAdmin && !isAdminPending && !hasAdminError && adminInfo === null;
+  const singleAdminError = hasSingleAdmin && (hasAdminError || isAdminUnreadable);
+  const singleAdminErrorMessage = !singleAdminError
+    ? null
+    : hasAdminError
+      ? adminErrorMessage
+      : ADMIN_UNREADABLE_MESSAGE;
+
+  const hasError = !!capabilitiesError || hasRolesError || singleAdminError;
+  const errorMessage =
+    rolesErrorMessage ?? singleAdminErrorMessage ?? capabilitiesError?.message ?? null;
+  const canRetry =
+    canRetryRoles ||
+    !!capabilitiesError ||
+    (singleAdminError && (isAdminUnreadable || canRetryAdmin));
+
+  // Depends on capabilities and the admin read, never on the filtered list
+  const showNoAdminState =
+    !isLoading &&
+    !hasError &&
+    deriveNoAdminState({
+      isSupported,
+      accessModel,
+      adminInfo,
+      isAdminPending: hasSingleAdmin && isAdminPending,
+      hasAdminError: singleAdminError,
+    });
 
   // =============================================================================
   // Actions
   // =============================================================================
 
   // Combined refetch function
+  // Re-read the admin too for a single admin; other contracts refetch as today
   const refetch = useCallback(async (): Promise<void> => {
-    await Promise.all([refetchRoles(), refetchOwnership()]);
-  }, [refetchRoles, refetchOwnership]);
+    await Promise.all([
+      refetchRoles(),
+      refetchOwnership(),
+      ...(hasSingleAdmin ? [refetchAdminInfo()] : []),
+    ]);
+  }, [refetchRoles, refetchOwnership, refetchAdminInfo, hasSingleAdmin]);
 
   // Reset filters to default
   const resetFilters = useCallback(() => {
@@ -325,6 +409,9 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
       hasContractSelected: false,
       capabilities: null,
       isSupported: false,
+      accessModel: null,
+      showNoAdminState: false,
+      showRoleActions: true,
       isLoading: false,
       isRefreshing: false,
       hasError: false,
@@ -346,6 +433,9 @@ export function useAuthorizedAccountsPageData(): UseAuthorizedAccountsPageDataRe
     hasContractSelected: true,
     capabilities,
     isSupported,
+    accessModel,
+    showNoAdminState,
+    showRoleActions,
     isLoading,
     isRefreshing,
     hasError,

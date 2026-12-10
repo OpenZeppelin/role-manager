@@ -1,7 +1,7 @@
 /**
  * ContractUnsupportedState Component
  *
- * Displays when a contract doesn't implement required access control interfaces.
+ * Displays when the adapter reports no access control model Role Manager can manage.
  * Shows detected capabilities for debugging and allows user to try a different contract.
  */
 
@@ -30,7 +30,7 @@ interface ContractUnsupportedStateProps {
 }
 
 /**
- * Displays a warning state when contract doesn't implement required interfaces
+ * Displays a warning state when the contract fails the support gate (`isContractSupported`)
  */
 export function ContractUnsupportedState({
   capabilities,
@@ -45,8 +45,7 @@ export function ContractUnsupportedState({
         <div className="flex-1">
           <p className="font-medium text-amber-700 dark:text-amber-300">Contract not supported</p>
           <p className="mt-1 text-sm text-amber-600/80 dark:text-amber-400/80">
-            This contract does not implement standard OpenZeppelin Access Control or Ownable
-            interfaces.
+            Role Manager did not find an access control model it can manage on this contract.
           </p>
         </div>
       </div>
@@ -61,8 +60,8 @@ export function ContractUnsupportedState({
 
       {/* Help text */}
       <p className="text-sm text-muted-foreground">
-        The Role Manager requires contracts to implement at least one of these interfaces to manage
-        access permissions.
+        Role Manager supports contracts whose network adapter reports AccessControl, Ownable or a
+        single admin, or a contract type the adapter recognises.
       </p>
 
       {/* Action buttons */}

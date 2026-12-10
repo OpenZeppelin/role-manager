@@ -95,6 +95,12 @@ export interface UseContractAdminInfoReturn {
   adminInfo: AdminInfo | null;
   /** Whether the query is currently loading (initial fetch) */
   isLoading: boolean;
+  /**
+   * True while no data is cached (also when the query is disabled). Mirrors
+   * UseContractOwnershipReturn.isPending; single-admin pages use it to close the render in which
+   * the query is enabled but has not started.
+   */
+  isPending: boolean;
   /** Whether data is being refetched (background refresh) */
   isFetching: boolean;
   /** Error if admin info fetching failed */
@@ -369,6 +375,7 @@ export function useContractAdminInfo(
   const {
     data: adminInfo,
     isLoading,
+    isPending,
     isFetching,
     error: rawError,
     refetch: queryRefetch,
@@ -428,6 +435,7 @@ export function useContractAdminInfo(
   return {
     adminInfo: adminInfo ?? null,
     isLoading,
+    isPending,
     isFetching,
     error,
     refetch,
