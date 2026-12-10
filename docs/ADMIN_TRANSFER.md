@@ -25,7 +25,7 @@ Contracts with a two-step admin transfer (initiate, then accept) are not affecte
 
 ## What the user sees
 
-The screenshots come from two runs of the app on Stellar Testnet on 4 December 2026. Every transaction in them was signed by a test account and submitted to the network. The wallet's signing prompt is from the real Freighter extension. That prompt and the success screen come from the second run, so they show a different new admin address from the dialog screenshots before them. Each image is cropped to the part of the page its step describes, and the images live in `docs/images/admin-transfer/`.
+The screenshots come from two runs of the app on Stellar Testnet on 4 December 2026. Every transaction in them was signed by a test account and submitted to the network. The wallet's signing prompt is from the real Freighter extension. That prompt and the success screen come from the second run, so the signing account and the new admin differ from the earlier screenshots. Each image is cropped to the part of the page its step describes, and the images live in `docs/images/admin-transfer/`.
 
 1. **Roles page.** The admin role lists one member, the admin address. Its row has one action, "Transfer Admin". Every viewer sees the button. It is enabled only for the admin's own wallet. For anyone else it is disabled, and the reason is shown as text next to it.
 
@@ -55,7 +55,7 @@ The screenshots come from two runs of the app on Stellar Testnet on 4 December 2
 
    The wallet's prompt, here from the Freighter extension. It names the site that asks (`127.0.0.1`, because this run served the app locally), the signing account, the network and the fee. The image is cut at the lower edge of the wallet's window.
 
-   <img src="images/admin-transfer/14-signing-wallet.png" alt="Freighter's Confirm Transaction prompt: the requesting site, the wallet account, the network Test Net, the fee, a Transaction details link, and the Cancel and Confirm buttons" width="672" />
+   <img src="images/admin-transfer/14-signing-wallet.png" alt="Freighter's Confirm Transaction prompt: the requesting site, the wallet account, the network Test Net, the fee, a Transaction details link, and the Cancel and Confirm buttons" width="448" />
 
 6. **Confirming.** After the transaction is submitted, the dialog shows "Confirming the New Admin…" until the contract shows the new admin. This is often too short to notice.
 
