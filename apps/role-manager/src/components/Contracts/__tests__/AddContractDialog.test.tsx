@@ -28,7 +28,12 @@ const mocks = vi.hoisted(() => {
   const service = { getCapabilities, registerContract };
   const runtime = { explorer: { getExplorerUrl: () => null } };
   const load = vi.fn();
-  const schemaLoader = { load, reset: vi.fn(), error: null, isLoading: false };
+  const schemaLoader: {
+    load: typeof load;
+    reset: () => void;
+    error: string | null;
+    isLoading: boolean;
+  } = { load, reset: vi.fn(), error: null, isLoading: false };
   const addOrUpdateWithSchema = vi.fn();
   const saveAlias = vi.fn();
   /** Network the stubbed form submits with; set per test. */
@@ -132,6 +137,7 @@ const title = (name: string) => screen.findByRole('heading', { name });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.schemaLoader.error = null;
   mocks.load.mockResolvedValue(SCHEMA_RESULT);
   mocks.addOrUpdateWithSchema.mockResolvedValue('record-1');
   mocks.saveAlias.mockResolvedValue(undefined);
@@ -240,6 +246,25 @@ describe('AddContractDialog — a failed read is never "not supported"', () => {
     expect(mocks.getCapabilities).not.toHaveBeenCalled();
     expect(screen.queryByText('Contract Not Supported')).not.toBeInTheDocument();
     expect(mocks.addOrUpdateWithSchema).not.toHaveBeenCalled();
+  });
+
+  it("schema load fails with the adapter's message → that message shows, not the generic one", async () => {
+    // The real loader sets its error to the adapter's message and returns null.
+    const adapterMessage =
+      'No ABI found for this contract on Polkadot Hub TestNet (checked Blockscout). Paste the ABI.';
+    mocks.schemaLoader.error = adapterMessage;
+    mocks.load.mockResolvedValue(null);
+    setup(ISSUED_ASSET_CAPABILITIES);
+    expect(await title('Failed to Load Contract')).toBeInTheDocument();
+    expect(screen.getByText(adapterMessage)).toBeInTheDocument();
+    expect(screen.queryByText('Failed to load contract schema')).not.toBeInTheDocument();
+  });
+
+  it('schema load fails with no adapter message → the generic fallback shows', async () => {
+    mocks.load.mockResolvedValue(null);
+    setup(ISSUED_ASSET_CAPABILITIES);
+    expect(await title('Failed to Load Contract')).toBeInTheDocument();
+    expect(screen.getByText('Failed to load contract schema')).toBeInTheDocument();
   });
 
   it('schema load throws → error step, nothing saved', async () => {

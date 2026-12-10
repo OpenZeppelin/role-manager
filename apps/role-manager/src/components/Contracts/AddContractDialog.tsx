@@ -373,7 +373,7 @@ export function AddContractDialog({
         {step === 'error' && (
           <DialogErrorState
             title="Could not load contract"
-            message={loadError || schemaLoader.error || 'The contract schema could not be loaded.'}
+            message={schemaLoader.error || loadError || 'The contract schema could not be loaded.'}
             helpText="Please verify the contract address is correct and the contract is deployed on the selected network."
             onCancel={handleCancel}
             onRetry={handleRetry}
