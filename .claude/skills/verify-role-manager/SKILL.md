@@ -69,9 +69,11 @@ export VERIFY_RUN=<run-id printed by launch>
   `evidence/docker-build.log`), then `docker run -d --name <run-id> -p 127.0.0.1:N:3000`. The
   container runs static-web-server on port 3000, the production runtime (config in
   `docker/static-web-server.toml`): app routes such as `/roles` get `index.html` (GET and HEAD), and
-  a missing file (e.g. `/assets/x.js`) returns 404, never `index.html`. The image is scratch-based
-  with no shell or node, so `docker exec` into it does not work; read `docker logs` (copied to
-  `evidence/server.log`) instead. Pass `--image REF` to run an image you already built. Cleanup
+  a missing file (e.g. `/assets/x.js`) returns 404, never `index.html`. Cache-Control: hashed
+  `/assets` js/css/wasm get `public, max-age=31536000, immutable`; `index.html` (deep links too),
+  `app.config.json` and the root logos get `no-cache`; every other response, a 404 included, gets
+  `no-store`. The image is scratch-based with no shell or node, so `docker exec` into it does not
+  work; read `docker logs` (copied to `evidence/server.log`) instead. Pass `--image REF` to run an image you already built. Cleanup
   never removes an image it did not build.
 - Launch returns once HTTP answers. That only means a process is up: run **doctor** before driving.
   Usable means the browser smoke in doctor passed (nav rendered, network list loaded, no page
@@ -95,6 +97,9 @@ Read-only. It checks, and writes to `evidence/doctor.txt`:
   `127.0.0.1:N -> 3000`, and runs the image ID recorded at launch (built from the recorded revision).
 - `GET /` returns 200 with `<title>Role Manager</title>`, and `GET /roles` returns 200 (SPA fallback,
   which deep links need).
+- docker only, Cache-Control (the config relies on a static-web-server 2.44.3 quirk that a version
+  bump can break): the first `/assets/*.js` in `index.html` returns
+  `200 public, max-age=31536000, immutable`, and `/assets/verify-missing.js` returns `404 no-store`.
 - Browser smoke (`smoke` journey, evidence in `evidence/doctor/`): five sidebar nav buttons, the
   sidebar network selector leaves "Loading networks...", the Dashboard heading renders, and there
   are no uncaught page errors.

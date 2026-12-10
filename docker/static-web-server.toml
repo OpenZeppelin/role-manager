@@ -5,15 +5,27 @@
 # - Only app routes (paths whose last segment has no dot, e.g. /roles) get index.html. A missing
 #   file such as /assets/<old-hash>.js during a rolling deploy returns 404, never index.html
 #   with 200, which the CDN would cache as JavaScript. GET and HEAD behave the same.
+# - A 404 (any error) gets Cache-Control: no-store. Cloudflare's Browser Cache TTL rewrites
+#   no-cache to a 4-hour max-age for browsers but passes no-store through, so a 404 seen during
+#   a deploy is never kept.
+# - js/css/wasm in /assets (content-hashed names): public, max-age=31536000, immutable.
 # - index.html, also when served for a deep link, app.config.json and the root logos:
 #   Cache-Control: no-cache.
-# - js/css in /assets (content-hashed names) are cached for a year; a 404 is never long-cached.
 #
-# Known gaps vs #160, because sws applies [[advanced.headers]] to every status (404 included):
-# - Assets get `max-age=31536000` from the built-in rules, without `public` or `immutable`.
-#   A custom /assets/** header would also land on a missing asset's 404.
-# - A 404 gets `no-cache` (the built-in value for any non-2xx/304 status) instead of `no-store`:
-#   caches may store it but must revalidate it on every request.
+# How the headers tell a served file from a 404:
+# sws applies [[advanced.headers]] to every status, so a rule on /assets/*.js would also land
+# on a missing asset's 404. With redirect-trailing-slash = false, sws 2.44.3 matches a file it
+# found as "<path>/<file name>" (e.g. /assets/index-abc.js/index-abc.js), and a 404 only as the
+# request path. The rules below are written in that doubled form, so they apply only to files
+# that exist, and the catch-all no-store covers everything else, errors included.
+# Edge: `*` also matches "/", and a glob cannot require both halves to be equal, so a 404 whose
+# request path already has the doubled shape matches too:
+# - /assets/<x>.<ext>/<y>.<ext2> (ext, ext2 in js/css/wasm; x, y may contain "/"): the asset value
+# - /index.html/index.html, /app.config.json/app.config.json, /<x>.<png|svg>/<y>.<png|svg>: no-cache
+# Only crafted URLs have that shape; no deploy produces one.
+# Fail-safe: if a future sws stops doubling the path, no doubled rule matches and every response
+# gets no-store (slower, never stale). The verify-role-manager doctor checks this in docker mode:
+# a real asset must stay immutable and a 404 must stay no-store.
 
 [general]
 host = "::"
@@ -28,10 +40,14 @@ directory-listing = false
 # Log every request, as `serve` did
 log-level = "info"
 
-# Built-in Cache-Control by status and extension: 2xx/304 get the per-extension value
-# (js, css, fonts, images: max-age=31536000; json: max-age=3600; other: max-age=86400),
-# any other status (404) gets no-cache. The headers below override it for the app shell.
-cache-control-headers = true
+# Off: the built-in rules give any non-2xx/304 status (404) no-cache, which Cloudflare turns into
+# a 4-hour browser cache. Every Cache-Control value comes from the headers below.
+cache-control-headers = false
+
+# Off: with it on, 2.44.3 matches a served file by its request path only, and the doubled-path
+# header rules below never apply. No directory is served as such here (app routes get
+# index.html), so there is nothing to redirect.
+redirect-trailing-slash = false
 
 [advanced]
 
@@ -46,19 +62,30 @@ destination = "$0"
 source = "/**"
 destination = "/index.html"
 
+# Every response, errors included: never stored. The rules after it override it for files that
+# exist (the last matching rule wins).
+[[advanced.headers]]
+source = "/**"
+headers = { Cache-Control = "no-store" }
+
+# The rules below match served files only, in the doubled "<path>/<file name>" form.
+
+# Content-hashed js/css/wasm in /assets: cache for a year, never revalidate
+[[advanced.headers]]
+source = "/assets/*.{js,css,wasm}/*.{js,css,wasm}"
+headers = { Cache-Control = "public, max-age=31536000, immutable" }
+
 # Matched against the path after the rewrite, so deep links get it too
 [[advanced.headers]]
-source = "/index.html"
+source = "/index.html/index.html"
 headers = { Cache-Control = "no-cache" }
 
 # Runtime config, not content-hashed: always revalidate
 [[advanced.headers]]
-source = "/app.config.json"
+source = "/app.config.json/app.config.json"
 headers = { Cache-Control = "no-cache" }
 
-# Unhashed images copied from public/ to the root (logos): always revalidate instead of the
-# built-in one year (png) / one day (svg). The glob also matches below /assets, which has no
-# png or svg today; no-cache is safe there and on a 404.
+# Unhashed images copied from public/ to the root (logos): always revalidate
 [[advanced.headers]]
-source = "/*.{png,svg}"
+source = "/*.{png,svg}/*.{png,svg}"
 headers = { Cache-Control = "no-cache" }
