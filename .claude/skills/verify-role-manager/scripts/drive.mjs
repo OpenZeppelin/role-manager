@@ -512,6 +512,15 @@ async function openApp(t, route = '/') {
 }
 
 /**
+ * A row in a network selector's open list. ui-components 3.14.0 rebuilt NetworkSelector as a
+ * listbox, so its rows are `option`; up to 3.13.0 they were `menuitem`. Accept both, so journeys
+ * run on either side of that upgrade.
+ */
+function networkItem(page, item) {
+  return page.getByRole('option', item).or(page.getByRole('menuitem', item));
+}
+
+/**
  * Choose a network (default "Sepolia testnet") in the sidebar network selector, as a user would, so
  * every journey starts from the same network. It starts on "Sepolia" in dev (mainnet disabled by
  * app.config.json) and on "Ethereum mainnet" in Docker (the Dockerfile env enables mainnet); with
@@ -528,8 +537,7 @@ async function selectNetwork(t, net = NETWORKS.sepolia) {
     // clickable; close it and retry.
     for (let attempt = 1; attempt <= 3 && !net.selected.test(before); attempt++) {
       await selector.click();
-      const picked = await page
-        .getByRole('menuitem', net.item)
+      const picked = await networkItem(page, net.item)
         .first()
         .click({ timeout: 10_000 })
         .then(() => true)
@@ -644,7 +652,7 @@ async function addContract(t, mock, via = 'sidebar', { onAdded } = {}) {
     const network = dialog.getByRole('combobox').nth(1);
     if (!(await text(network)).includes(net.label)) {
       await network.click();
-      await page.getByRole('menuitem', net.item).first().click();
+      await networkItem(page, net.item).first().click();
     }
     await dialog
       .getByRole('textbox', { name: net.addressField })

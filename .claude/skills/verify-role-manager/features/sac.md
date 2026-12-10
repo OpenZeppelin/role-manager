@@ -60,7 +60,7 @@ Both journeys:
   what the SAC's `admin()` returns. It checks the entry's executable is the Stellar asset
   executable. `sac-usdc` needs an admin there, `sac-xlm` needs none. The journal records the
   address.
-- **Network.** Open `/`. In the sidebar network combobox, choose the menuitem whose name starts
+- **Network.** Open `/`. In the sidebar network combobox, choose the network whose name starts
   with `Stellar Testnet` unless it already reads so, and wait for it to stay there.
 - **Open dialog.** Open the sidebar contract selector and choose `Add new contract`. Dialog
   `Add Contract` opens with Blockchain `Stellar` and network `Stellar Testnet`.
