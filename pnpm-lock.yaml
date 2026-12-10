@@ -173,8 +173,8 @@ importers:
         specifier: '>=6.1.1-0 <7.0.0'
         version: 6.1.1(dbe23991a02ffcab1783890a293e68a4)
       '@openzeppelin/adapter-polkadot':
-        specifier: '>=7.0.2-0 <8.0.0'
-        version: 7.0.2(0d313776c3cffa4153bdca6c9bc532d0)
+        specifier: '>=7.0.3-0 <8.0.0'
+        version: 7.0.3(0d313776c3cffa4153bdca6c9bc532d0)
       '@openzeppelin/adapter-stellar':
         specifier: '>=7.1.0-0 <8.0.0'
         version: 7.1.0(@openzeppelin/ui-components@3.15.0(@babel/runtime@7.29.2)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.7.0)(@openzeppelin/ui-utils@4.0.3)(bufferutil@4.1.0)(debug@4.4.3(supports-color@7.2.0))(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(supports-color@7.2.0)(typescript@5.9.3)
@@ -238,7 +238,7 @@ importers:
     devDependencies:
       '@openzeppelin/adapters-vite':
         specifier: '>=17.0.0-0 <18.0.0'
-        version: 17.0.0(@openzeppelin/adapter-evm@6.1.1(dbe23991a02ffcab1783890a293e68a4))(@openzeppelin/adapter-polkadot@7.0.2(0d313776c3cffa4153bdca6c9bc532d0))(@openzeppelin/adapter-stellar@7.1.0(@openzeppelin/ui-components@3.15.0(@babel/runtime@7.29.2)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.7.0)(@openzeppelin/ui-utils@4.0.3)(bufferutil@4.1.0)(debug@4.4.3(supports-color@7.2.0))(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(supports-color@7.2.0)(typescript@5.9.3))(vite@7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3))
+        version: 17.0.0(@openzeppelin/adapter-evm@6.1.1(dbe23991a02ffcab1783890a293e68a4))(@openzeppelin/adapter-polkadot@7.0.3(0d313776c3cffa4153bdca6c9bc532d0))(@openzeppelin/adapter-stellar@7.1.0(@openzeppelin/ui-components@3.15.0(@babel/runtime@7.29.2)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.7.0)(@openzeppelin/ui-utils@4.0.3)(bufferutil@4.1.0)(debug@4.4.3(supports-color@7.2.0))(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(supports-color@7.2.0)(typescript@5.9.3))(vite@7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3))
       '@tailwindcss/vite':
         specifier: ^4.3.0
         version: 4.3.0(vite@7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3))
@@ -1165,8 +1165,8 @@ packages:
       viem: ^2.35.0
       wagmi: ^2.15.0
 
-  '@openzeppelin/adapter-polkadot@7.0.2':
-    resolution: {integrity: sha512-olBLpRGyEWsmY25rAdH1sj9Y+72kKJM3EpwaKva1GikNOEWZZIUBbExAK9v9QK87RnAuI1MLPsHC8atVuzGSXQ==}
+  '@openzeppelin/adapter-polkadot@7.0.3':
+    resolution: {integrity: sha512-kP1QSEbeLrayOqv1WiSC6wh65DPnLtjRn90UvwQrep89RzdI45m7FOmM6tVTUcQK6+uWt1PENA1J9V7NUSlfNA==}
     peerDependencies:
       '@openzeppelin/ui-components': ^3.9.0
       '@openzeppelin/ui-react': ^3.3.2
@@ -8286,7 +8286,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@openzeppelin/adapter-polkadot@7.0.2(0d313776c3cffa4153bdca6c9bc532d0)':
+  '@openzeppelin/adapter-polkadot@7.0.3(0d313776c3cffa4153bdca6c9bc532d0)':
     dependencies:
       '@openzeppelin/relayer-sdk': 1.9.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@openzeppelin/ui-components': 3.15.0(@babel/runtime@7.29.2)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3)
@@ -8343,12 +8343,12 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@openzeppelin/adapters-vite@17.0.0(@openzeppelin/adapter-evm@6.1.1(dbe23991a02ffcab1783890a293e68a4))(@openzeppelin/adapter-polkadot@7.0.2(0d313776c3cffa4153bdca6c9bc532d0))(@openzeppelin/adapter-stellar@7.1.0(@openzeppelin/ui-components@3.15.0(@babel/runtime@7.29.2)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.7.0)(@openzeppelin/ui-utils@4.0.3)(bufferutil@4.1.0)(debug@4.4.3(supports-color@7.2.0))(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(supports-color@7.2.0)(typescript@5.9.3))(vite@7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3))':
+  '@openzeppelin/adapters-vite@17.0.0(@openzeppelin/adapter-evm@6.1.1(dbe23991a02ffcab1783890a293e68a4))(@openzeppelin/adapter-polkadot@7.0.3(0d313776c3cffa4153bdca6c9bc532d0))(@openzeppelin/adapter-stellar@7.1.0(@openzeppelin/ui-components@3.15.0(@babel/runtime@7.29.2)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.7.0)(@openzeppelin/ui-utils@4.0.3)(bufferutil@4.1.0)(debug@4.4.3(supports-color@7.2.0))(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(supports-color@7.2.0)(typescript@5.9.3))(vite@7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3))':
     dependencies:
       vite: 7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3)
     optionalDependencies:
       '@openzeppelin/adapter-evm': 6.1.1(dbe23991a02ffcab1783890a293e68a4)
-      '@openzeppelin/adapter-polkadot': 7.0.2(0d313776c3cffa4153bdca6c9bc532d0)
+      '@openzeppelin/adapter-polkadot': 7.0.3(0d313776c3cffa4153bdca6c9bc532d0)
       '@openzeppelin/adapter-stellar': 7.1.0(@openzeppelin/ui-components@3.15.0(@babel/runtime@7.29.2)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.7.0)(@openzeppelin/ui-utils@4.0.3)(bufferutil@4.1.0)(debug@4.4.3(supports-color@7.2.0))(near-api-js@5.1.1)(react-dom@19.2.4(react@19.2.4))(react-hook-form@7.79.0(react@19.2.4))(react@19.2.4)(supports-color@7.2.0)(typescript@5.9.3)
 
   '@openzeppelin/relayer-sdk@1.9.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
