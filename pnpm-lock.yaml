@@ -256,8 +256,8 @@ importers:
         specifier: ^4.7.0
         version: 4.7.0(supports-color@7.2.0)(vite@7.3.8(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.3))
       dexie:
-        specifier: 4.4.2
-        version: 4.4.2
+        specifier: 4.4.7
+        version: 4.4.7
       fake-indexeddb:
         specifier: ^6.2.9
         version: 6.2.9
@@ -4004,8 +4004,8 @@ packages:
       dexie: ^3.2 || ^4.0.1-alpha
       react: '>=16'
 
-  dexie@4.4.2:
-    resolution: {integrity: sha512-zMtV8q79EFE5U8FKZvt0Y/77PCU/Hr/RDxv1EDeo228L+m/HTbeN2AjoQm674rhQCX8n3ljK87lajt7UQuZfvw==}
+  dexie@4.4.7:
+    resolution: {integrity: sha512-wemFiCl3DTCnfzyqepUTX1ugbYbkTrw3aEZOG7YjAOUoEQB5g5PrEywPzk5JpbX/SxqQ9IvjUpxCDIEjoOWEfA==}
 
   didyoumean@1.2.2:
     resolution: {integrity: sha512-gxtyfqMg7GKyhQmb056K7M3xszy/myH8w+B4RT+QXBQsvAOdc3XymqDDPHx1BgPgsdAA5SIifona89YtRATDzw==}
@@ -8462,8 +8462,8 @@ snapshots:
     dependencies:
       '@openzeppelin/ui-types': 3.7.0
       '@openzeppelin/ui-utils': 4.0.3
-      dexie: 4.4.2
-      dexie-react-hooks: 1.1.7(@types/react@19.2.14)(dexie@4.4.2)(react@19.2.4)
+      dexie: 4.4.7
+      dexie-react-hooks: 1.1.7(@types/react@19.2.14)(dexie@4.4.7)(react@19.2.4)
       react: 19.2.4
     transitivePeerDependencies:
       - '@types/react'
@@ -11209,13 +11209,13 @@ snapshots:
     dependencies:
       dequal: 2.0.3
 
-  dexie-react-hooks@1.1.7(@types/react@19.2.14)(dexie@4.4.2)(react@19.2.4):
+  dexie-react-hooks@1.1.7(@types/react@19.2.14)(dexie@4.4.7)(react@19.2.4):
     dependencies:
       '@types/react': 19.2.14
-      dexie: 4.4.2
+      dexie: 4.4.7
       react: 19.2.4
 
-  dexie@4.4.2: {}
+  dexie@4.4.7: {}
 
   didyoumean@1.2.2: {}
 
