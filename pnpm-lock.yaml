@@ -259,8 +259,8 @@ importers:
         specifier: 4.4.2
         version: 4.4.2
       fake-indexeddb:
-        specifier: ^6.2.5
-        version: 6.2.5
+        specifier: ^6.2.9
+        version: 6.2.9
       fast-check:
         specifier: ^4.11.0
         version: 4.11.0
@@ -4354,8 +4354,8 @@ packages:
     resolution: {integrity: sha512-hMQ4CX1p1izmuLYyZqLMO/qGNw10wSv9QDCPfzXfyFrOaCSSoRfqE1Kf1s5an66J5JZC62NewG+mK49jOCtQew==}
     engines: {node: '>=4'}
 
-  fake-indexeddb@6.2.5:
-    resolution: {integrity: sha512-CGnyrvbhPlWYMngksqrSSUT1BAVP49dZocrHuK0SvtR0D5TMs5wP0o3j7jexDJW01KSadjBp1M/71o/KR3nD1w==}
+  fake-indexeddb@6.2.9:
+    resolution: {integrity: sha512-riYRHgdGy2MzV5yqahreP5RmPUFNSQqQvJo1NfJri+p3OjBE9x1wF4xx1Ibvr47AZEjHOsBUVSLl5ihaGkmEWg==}
     engines: {node: '>=18'}
 
   fast-check@4.11.0:
@@ -11713,7 +11713,7 @@ snapshots:
       iconv-lite: 0.4.24
       tmp: 0.2.7
 
-  fake-indexeddb@6.2.5: {}
+  fake-indexeddb@6.2.9: {}
 
   fast-check@4.11.0:
     dependencies:
