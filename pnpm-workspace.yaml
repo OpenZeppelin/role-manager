@@ -27,7 +27,7 @@ overrides:
   # type-only. Reached via @coinbase/wallet-sdk from @wagmi/connectors.
   '@metamask/eth-json-rpc-provider': ^2.2.0
   '@openzeppelin/ui-types': 3.7.0
-  '@openzeppelin/ui-utils': 4.0.3
+  '@openzeppelin/ui-utils': 4.0.4
   react-hook-form: 7.79.0
   # Security overrides — see PR adding these for full advisory list
   'axios@<1.20.0': ^1.20.0
