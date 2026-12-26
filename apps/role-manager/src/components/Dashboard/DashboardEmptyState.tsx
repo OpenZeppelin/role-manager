@@ -10,6 +10,7 @@ import { useState } from 'react';
 
 import { Button, Card, CardContent } from '@openzeppelin/ui-components';
 
+import { useSelectedContract } from '../../hooks/useSelectedContract';
 import { AddContractDialog } from '../Contracts/AddContractDialog';
 
 /**
@@ -18,6 +19,7 @@ import { AddContractDialog } from '../Contracts/AddContractDialog';
  */
 export function DashboardEmptyState() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { selectedNetwork, selectContractById } = useSelectedContract();
 
   return (
     <>
@@ -40,7 +42,12 @@ export function DashboardEmptyState() {
         </CardContent>
       </Card>
 
-      <AddContractDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} />
+      <AddContractDialog
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        onContractAdded={selectContractById}
+        defaultNetwork={selectedNetwork}
+      />
     </>
   );
 }
