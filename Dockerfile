@@ -1,5 +1,5 @@
 # Build stage
-FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS base
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS base
 
 WORKDIR /app
 
@@ -85,7 +85,7 @@ RUN --mount=type=secret,id=etherscan_api_key \
 
 # Runtime stage: static-web-server, a single static binary on an empty (scratch) base image.
 # The image has no shell, node or package manager, so there are no OS packages to patch.
-FROM docker.io/joseluisq/static-web-server:2.44.3@sha256:ccf2d666ffe5f8ef2ec96bc40f07757605998c04b78f7d8fdb98a584dd4f5717 AS runner
+FROM docker.io/joseluisq/static-web-server:2.44.4@sha256:9816c7236b4ff2b591f0866870943efd56887803bf6fd4e7d7195790933b58d9 AS runner
 
 # Server settings: port 3000, app routes (dot-free paths) get index.html, a missing file is a
 # 404 (never index.html), compression, Cache-Control (see the comments in the file)
